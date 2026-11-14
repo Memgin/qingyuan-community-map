@@ -61,7 +61,7 @@
       talk: ["灾害与夜间场景：3 公里内警·医·消·避难所一键定位导航，求救信息自带定位链接可发短信。",
              "紧急联系人只存本机不上传——应急功能也不拿隐私换便利。"] },
     { no: 9, t: "10:40–11:30", secs: 50, title: "技术亮点总结", page: "架构图收束", level: "主线",
-      steps: ["点 S9 打开「技术亮点」六个亮点页", "按 01→06 顺序收束，最后停在结论条"],
+      steps: ["点 S9 打开「技术创新在哪」", "先讲三项创新，再讲三项保障，停在结论条"],
       talk: ["三件套：① 离线队列 + 幂等重发，弱网不丢数据；② 匿名点评数据层脱敏；③ AI 结果缓存与降级，限流不白屏。",
              "自研本地完整后端模拟器：线上同一套 API 代码跑在 Node 上，D1/R2 全仿真——开发即测试。"] },
     { no: 10, t: "11:30–12:00", secs: 30, title: "收尾与愿景", page: "回到品牌区 → 创作团队页", level: "主线",
@@ -75,78 +75,57 @@
   const IS_REGISTER = Boolean(document.querySelector(".register-card"));
 
   const INDEX_ANNOTATIONS = [
-    { no: "S1", type: "feature", anchor: ".intro-panel", side: "right", title: "社区共建地图 · 项目定位",
-      lines: ["模块内容：品牌区 + 核心动作「添加一个地点」+ 已收录点位数，是评委进入后的第一屏。",
-              "功能分层：基础必选＝浏览/提交/点评/收藏/审核；亮点创新＝AI 向导、应急地图、私人地图协作分享；拓展实验＝鸿蒙端、离线同步。",
-              "数据来源：spotCount 由 /api/spots 返回的 total 实时渲染，不是写死的数字。",
-              "设计意图：把「这是什么产品、现在多大规模、从哪进入」压进一屏，评委 10 秒建立认知。"] },
-    { no: "S2", type: "arch", anchor: ".topbar", side: "left", title: "整体架构：三端一云",
-      lines: ["前端分层：静态 HTML 骨架 → app.js 集中状态机（state + render 三件套）→ apiFetch 统一网络层 → demo-data.js 本地兜底。",
-              "服务端：functions/api/[[path]].js 单入口路由 → _lib/api.js 实现 70+ REST，原生 Request/Response，无框架。",
-              "数据层：D1(SQLite) 以 26 个迁移脚本管理演进；R2 存图片；高德/智谱/华为推送全部 REST 封装。",
-              "鉴权：Bearer Token（用户）+ X-Owner-Token（提交归属）+ X-Actor-Token（设备匿名身份）三类身份分开。",
-              "设计理由：全 Serverless 零运维零成本；同源同 API，网页端与鸿蒙端同步只差一个 since 增量参数。"] },
-    { no: "S3", type: "feature", anchor: ".map-panel", side: "left", title: "地图浏览与分类筛选",
-      lines: ["数据流：GET /api/spots?fields=map 拉全量轻量坐标 → renderMarkers 生成高德 Marker → 点击出弹窗或进详情。",
-              "六大分类（景点/美食/商圈/医疗/校园/交通）莫兰迪色系图钉，颜色即分类语义，高亮态换珊瑚色脉冲光环。",
-              "分类筛选：切换即带 category 参数请求后端，地图与列表同步刷新，前端不做本地过滤。",
-              "点击图钉定位，弹窗内可直接导航；跳转前 sendBeacon 上报，埋点不阻塞跳转。"] },
-    { no: "S3", type: "tech", anchor: ".map-legend", side: "left", title: "地图层技术实现",
-      lines: ["高德 JS API 2.0，viewMode 2D；向导区小地图强制 Canvas2D 渲染，规避 Windows Chrome WebGPU 二次申请失败的空白画布。",
-              "图钉自绘 SVG：分类色圆头 + 白图标 + 落地投影 + 高亮光环，统一由 markerIcon(category, highlighted) 生成。",
-              "fields=map 只取坐标/名称/分类等轻量字段——列表分页时地图仍展示全部点位，不只剩当前页。",
-              "marker 实例统一存 state.markers，筛选/搜索时批量重建，避免实例泄漏。"] },
-    { no: "S3", type: "feature", anchor: ".recent-panel", side: "left", title: "热门地点榜 · 综合热度算法",
-      lines: ["热度 = 点赞×1 + 点评×2 + 导航×2，后端 SQL 计算 hot_score，sort=hot 直接按热度排序。",
-              "真分页（page/limit）+ 关键词搜索（q 匹配名称与简介），输入 250ms 防抖后才发请求。",
-              "卡片信息：封面（无图用分类色渐变占位）+ 星级均分 + 子标签 + 互动行，一屏读完。",
-              "加载体验：微光骨架屏占位；断网时读本地缓存兜底，不会出现空白列表。"] },
-    { no: "S4", type: "feature", anchor: "#detailPanel", side: "right", title: "详情就地面板 · 社区点评", open: "#spotList .spot-card",
-      lines: ["交互：点卡片 → 左侧 intro 区就地切换为详情面板，右侧地图保留并高亮对应图钉，返回一键还原。",
-              "数据：GET /api/spots/:id/reviews 一次返回点评列表 + 均分/条数统计，无二次请求。",
-              "点评规则：一人一店一条（UPSERT，再提交即修改），可随时切换匿名/实名，作者本人可删。",
-              "照片墙：/api/spots/:id/photos，Carousel 4 秒自动轮播 + 触摸滑动 + 灯箱放大，登录用户可补图。"] },
-    { no: "S4", type: "tech", anchor: "#detailPanel", side: "left", title: "匿名点评的隐私实现", open: "#spotList .spot-card",
-      lines: ["隐私核心：匿名点评在接口层就不返回任何作者字段（无 user_id / 昵称 / 头像），前端拿到也无法反查账号。",
-              "对外脱敏：只暴露「昵称 + 用户 ID」；公开主页只聚合非匿名点评，注册时间只到日期。",
-              "防滥用：每账号 20 条/小时写入限流；匿名点评仅作者本人可删。",
-              "聚合：avg_rating / review_count 以子查询随列表返回，避免 N+1 请求。"] },
-    { no: "S5", type: "feature", anchor: "#addSpotButton", side: "right", title: "提交点位 · 自动核验",
-      lines: ["表单内容：名称、地址（高德搜索定位）、分类、子标签（最多 5 个）、一句话简介、多图。",
-              "自动核验：POST /api/spots 后端调高德 POI 检索，名称命中即置 approved 直接上线，坐标以 POI 结果校正。",
-              "子标签：建议来自 /api/tags 按使用次数聚合 + 预设 + 自定义，输入即创建、点击即筛选。",
-              "图片：/api/uploads 上传至 R2，首页图作封面，其余进详情照片墙。"] },
-    { no: "S5", type: "tech", anchor: "#modalBackdrop .modal", side: "left", title: "提交链路的三道保险", open: "#addSpotButton",
-      lines: ["判重：同名同分类，或坐标距离 < 0.001 度，直接拒绝，防止重复点位。",
-              "幂等：请求体带 client_token，同一条提交重复发送只入库一次。",
-              "离线：断网提交进 outbox 队列，联网自动重发；列表与地图数据本地缓存兜底。",
-              "归属与安全：X-Owner-Token 标记提交者；图片校验文件头与大小，拒绝外链 URL。"] },
-    { no: "S6", type: "feature", anchor: ".recommend-panel", side: "right", title: "AI 向导 Lumina · 智能路线",
-      lines: ["流程：输入自然语言需求 → POST /api/recommend → 中文推荐文案 + 命中点位 → 地图高亮 + 路线小地图。",
-              "路线：orderRouteSpots 最近邻贪心排序，AMap.Driving 取真实道路折线，蓝虚线 + 序号标记。",
-              "编辑器：↑↓ 调序 / 移除 / 添加后保存，右侧主地图实时重画橙色路线。",
-              "季节推荐：SEASON_THEMES 按当前月份把应季主题排最前，一键触发推荐。"] },
-    { no: "S6", type: "tech", anchor: ".recommend-panel", side: "left", title: "AI 工程化实现",
-      lines: ["模型：智谱 GLM（OpenAI 兼容格式）；主模型限流自动降级备用模型，AbortController 25 秒超时保护。",
-              "缓存：key = 需求文本 + 约 1km 精度视野，24 小时内直接复用，热门问题零配额、秒回。",
-              "暂存：推荐结果写 localStorage，强制刷新后自动恢复文字 + 高亮 + 路线。",
-              "降级路径：模型失败时仍保留上次结果与季节入口，页面不出现空白区。"] },
-    { no: "S7", type: "feature", anchor: "#privatePanel", side: "right", title: "私人地图 · 协作与分享",
-      lines: ["多地图：/api/maps 增删改查，owner / editor 两种角色，列表含协作地图。",
-              "收藏：卡片「⋯」→ 多图选择器（可当场新建），重复收藏有提示，卡片显示「已收藏 ✓」。",
-              "协作：按用户名/昵称添加，撞名自动出候选；协作者可编辑点位，但不能删图/分享/管理成员。",
-              "分享与回收站：16 字节令牌生成只读链接，撤销即失效；删除为软删除，30 天内可恢复。",
-              "AI 建图：输入主题，AI 从已上线点位中挑 2–8 个自动建图。"] },
-    { no: "S7", type: "tech", anchor: "#privatePanel", side: "left", title: "分享令牌的安全设计",
-      lines: ["令牌：crypto.getRandomValues(16) 生成 32 位十六进制；取消分享清空令牌，链接立即失效。",
-              "只读接口只返回地图名与点位清单，不含任何个人信息；协作者接口一律不返回 username。",
-              "软删除：deleted_at 标记，读取回收站时顺带清理超过 30 天的记录。",
-              "权限在服务端逐接口校验（主人/协作者），不依赖前端隐藏按钮。"] },
-    { no: "S8", type: "feature", anchor: "#emergencyButton", side: "left", title: "应急地图 · 一键求助",
-      lines: ["定位与检索：AMap.Geolocation 取当前位置，半径 3 公里内检索警察局/医院/消防/避难所四类设施。",
-              "展示：高饱和安全色标记 + 距离 + 一键导航，结果列表与地图联动。",
-              "求助：sosText 自动附带定位链接，可复制发送；110/120/119 用 tel: 一键拨号。",
-              "隐私：紧急联系人只存本机 localStorage，不上传服务器。"] }
+    { no: "S1", type: "feature", anchor: ".intro-panel", side: "right", title: "这是什么产品",
+      lines: ["一张由清远居民一起维护的生活地图：好吃的、好玩的、有用的，都能标上来。",
+              "解决的是「好地方散在聊天记录和朋友圈里，看完就沉底」的问题。",
+              "和普通地图不一样的地方：谁都能提交，系统会自动核对真假，还能按需求推荐路线。"] },
+    { no: "S2", type: "arch", anchor: ".topbar", side: "left", title: "整体怎么搭起来的",
+      lines: ["三个入口：网页版（现在看到的）、管理后台、鸿蒙手机端（还没上线）。",
+              "网页和手机共用同一套云端接口，所以两边数据能对上。",
+              "数据放在云端，图片单独存；不用自己买服务器，成本几乎为零，能长期跑下去。"] },
+    { no: "S3", type: "feature", anchor: ".map-panel", side: "left", title: "地图与分类",
+      lines: ["58 个地点分六大类，用不同颜色的图钉标在地图上，点一下就能看详情、直接导航。",
+              "分类筛选和搜索都是「后台先算好再给页面」，所以点起来反应快。",
+              "热门榜按大家的真实动作排序：点赞、点评、点导航都算分，去得多的地方排前面。"] },
+    { no: "S3", type: "tech", anchor: ".map-legend", side: "left", title: "图钉和加载方式",
+      lines: ["地图底图用高德，图钉是我们自己画的，颜色对应分类，一眼能分清。",
+              "地图只先取坐标这类轻量信息，所以列表翻页时，地图上的点不会只剩当前页。"] },
+    { no: "S3", type: "feature", anchor: ".recent-panel", side: "left", title: "列表卡片与加载",
+      lines: ["每张卡片有封面、评分、标签和点赞/点评数，一屏能读完。",
+              "没有照片的地点用分类色渐变占位，不会出现一排灰块。",
+              "加载时先显示占位卡片，翻页不会突然空白；断网时显示上次的内容。"] },
+    { no: "S4", type: "feature", anchor: "#detailPanel", side: "right", title: "详情与点评", open: "#spotList .spot-card",
+      lines: ["点地点不弹窗：左边直接换成详情，右边地图还在，不会忘了这是哪儿。",
+              "评分和点评跟列表一起给出来；一个人对一家店只有一条点评，再写就是修改，不会刷屏。",
+              "照片墙大家都能补图，不会覆盖别人拍的。"] },
+    { no: "S4", type: "tech", anchor: "#detailPanel", side: "left", title: "匿名点评怎么保护人", open: "#spotList .spot-card",
+      lines: ["选匿名之后，后台就不再返回作者的任何信息——不是页面上藏起来，是数据里就没有。",
+              "一个人一小时最多写 20 条，防止刷分；匿名点评只有本人能删。"] },
+    { no: "S5", type: "feature", anchor: "#addSpotButton", side: "right", title: "提交一个新地点",
+      lines: ["填名称、地址、分类、标签，再传几张图就能提交。",
+              "名称能在高德查到，就直接上线，坐标也会自动纠正——不用等人工审。",
+              "标签是大家一起攒出来的：你新加一个，别人下次提交就能选到。"] },
+    { no: "S5", type: "tech", anchor: "#modalBackdrop .modal", side: "left", title: "提交时的防错设计", open: "#addSpotButton",
+      lines: ["同一个地方重复提交会被拦下：名字加分类一样、或者位置几乎重合，都算重复。",
+              "网络不好时提交会先存着，联网后自动补上，不会白填一遍。"] },
+    { no: "S6", type: "feature", anchor: ".recommend-panel", side: "right", title: "AI 向导 Lumina",
+      lines: ["直接用一句话说需求，比如「周末带孩子去哪玩」，它给一段推荐并在地图上标出来。",
+              "推荐的地方会自动连成一条路线，可以自己调顺序、删掉、再加一个。",
+              "按季节还会把当季的排前面：春天赏花、夏天避暑这样。"] },
+    { no: "S6", type: "tech", anchor: ".recommend-panel", side: "left", title: "AI 为什么不怕卡住",
+      lines: ["同样的问题 24 小时内不再问模型，直接给上次的结果，快也省钱。",
+              "模型忙或者超时，会自动换一个、或者先停下，页面不会一直转圈。"] },
+    { no: "S7", type: "feature", anchor: "#privatePanel", side: "right", title: "私人地图",
+      lines: ["可以建自己的清单，把喜欢的地方收进去，比如「周末遛娃」「北江边散步」。",
+              "能拉朋友一起编辑；也能生成一个只读链接发给别人看，随时能取消。",
+              "删掉的地图会进回收站，30 天内都能恢复。"] },
+    { no: "S7", type: "tech", anchor: "#privatePanel", side: "left", title: "分享与权限",
+      lines: ["分享出去的链接里没有个人信息，只看到地图名和地点；取消分享立即失效。",
+              "只有地图主人能删图、分享、管成员；朋友只能一起改地点。"] },
+    { no: "S8", type: "feature", anchor: "#emergencyButton", side: "left", title: "应急地图",
+      lines: ["一键找附近的医院、警察局、消防和避难所，点一下直接导航。",
+              "求救信息自带当前位置，可以复制发给家人；110、120、119 直接拨。",
+              "紧急联系人只存在自己手机里，不上传服务器。"] }
   ];
 
   const ADMIN_ANNOTATIONS = [
@@ -306,6 +285,7 @@ img.rs-insp-map:hover { transform: scale(1.012); box-shadow: 0 10px 26px rgba(31
 .rs-tech-card b { display: block; margin: 4px 0 7px; font-size: 18.5px; color: #1f3d33; }
 .rs-tech-card p { margin: 0 0 10px; font-size: 15px; color: #54655b; line-height: 1.78; }
 .rs-tech-card .rs-ttag { display: inline-block; font-size: 12px; font-weight: 700; color: #2f6d5a; background: #E7EDE4; border-radius: 999px; padding: 2px 9px; }
+.rs-tech-card .rs-ttag.innov { color: #B4552F; background: #F6E4D8; }
 .rs-tech-final { margin-top: 16px; background: #DCE8DC; border-left: 4px solid #2f6d5a; border-radius: 8px; padding: 15px 18px; color: #1f3d33; font-size: 17px; font-weight: 700; line-height: 1.8; }
 .rs-tech-foot { margin-top: 12px; color: #a5b0a6; font-size: 12px; }
 `;
@@ -880,7 +860,7 @@ img.rs-insp-map:hover { transform: scale(1.012); box-shadow: 0 10px 26px rgba(31
     document.body.appendChild(bd);
   }
 
-  /* ================= 技术亮点（S9 总结页，每条都有落地实现） ================= */
+  /* ================= 技术亮点（S9 总结页：三项设计创新 + 三项工程保障） ================= */
   function openTech() {
     const existing = document.querySelector(".rs-backdrop");
     if (existing && existing.querySelector(".rs-tech")) { existing.remove(); return; }
@@ -890,41 +870,41 @@ img.rs-insp-map:hover { transform: scale(1.012); box-shadow: 0 10px 26px rgba(31
     bd.innerHTML = `<div class="rs-tech">
       <button class="rs-close-x">✕</button>
       <p class="rs-eyebrow">TECHNICAL HIGHLIGHTS</p>
-      <h3>技术亮点</h3>
-      <p class="rs-sub2">不是演示效果，而是已经写进线上代码的工程约束</p>
+      <h3>技术创新在哪</h3>
+      <p class="rs-sub2">前三项是设计上的创新，后三项是让它们站得住的工程保障</p>
       <div class="rs-tech-grid">
         <div class="rs-tech-card">
-          <span class="rs-tnum">01</span><b>高德 POI 自动核验</b>
-          <p>名称命中高德即自动上线，坐标由 POI 结果自动校正；同名同分类或距离小于 0.001 度直接判重。审核成本从人工逐条转为机器。</p>
-          <span class="rs-ttag">自研业务链路</span>
+          <span class="rs-tnum">创新 01</span><b>把审核交给机器</b>
+          <p>名称在高德能查到就自动上线，坐标自动纠正；同名同分类或位置几乎重合直接判重。人工审变成规则审，「谁都能提交」才成立。</p>
+          <span class="rs-ttag innov">业务机制</span>
         </div>
         <div class="rs-tech-card">
-          <span class="rs-tnum">02</span><b>匿名点评数据层脱敏</b>
-          <p>匿名记录在接口层就不返回任何作者字段（无 user_id / 昵称 / 头像），前端拿不到、也无法反查账号；一人一店一条，重复提交即修改。</p>
-          <span class="rs-ttag">隐私设计</span>
+          <span class="rs-tnum">创新 02</span><b>匿名是真的匿名</b>
+          <p>匿名点评在接口层就不返回作者信息，不是页面上藏起来；想反查也没有入口。敢说真话的前提，是别人找不到你。</p>
+          <span class="rs-ttag innov">隐私设计</span>
         </div>
         <div class="rs-tech-card">
-          <span class="rs-tnum">03</span><b>弱网不丢数据</b>
-          <p>client_token 幂等防重复入库，断网提交进本地队列、联网自动重发；since 增量同步 + 本地缓存兜底，断网展示缓存而不是白屏。</p>
+          <span class="rs-tnum">创新 03</span><b>推荐给出可改的路线</b>
+          <p>不是丢一段文字，而是：说需求 → 地图高亮 → 按真实道路连成线 → 自己调序保存。AI 从问答变成可编辑的行程。</p>
+          <span class="rs-ttag innov">交互闭环</span>
+        </div>
+        <div class="rs-tech-card">
+          <span class="rs-tnum">保障 01</span><b>弱网也不丢数据</b>
+          <p>重复提交只入库一次，断网时先存本地、联网自动补传，列表断网也有缓存可看，不白屏。</p>
           <span class="rs-ttag">可靠性</span>
         </div>
         <div class="rs-tech-card">
-          <span class="rs-tnum">04</span><b>AI 推荐工程化</b>
-          <p>相同需求 + 约 1km 视野 24 小时复用缓存，热门问题零模型配额；主模型限流自动降级备用模型，25 秒超时保护，结果暂存刷新可恢复。</p>
-          <span class="rs-ttag">AI 工程</span>
+          <span class="rs-tnum">保障 02</span><b>AI 卡住也不崩</b>
+          <p>同样的问题 24 小时内复用缓存；模型忙就换备用，超时就停下，页面不会一直转圈。</p>
+          <span class="rs-ttag">稳定性</span>
         </div>
         <div class="rs-tech-card">
-          <span class="rs-tnum">05</span><b>导航埋点与热度闭环</b>
-          <p>跳转高德前用 sendBeacon 上报，不阻塞跳转；热度 = 点赞×1 + 点评×2 + 导航×2，真实使用行为直接决定榜单排序。</p>
-          <span class="rs-ttag">数据闭环</span>
-        </div>
-        <div class="rs-tech-card">
-          <span class="rs-tnum">06</span><b>自研本地后端模拟器</b>
-          <p>线上同一套 API 代码直接跑在 Node：node:sqlite 仿真 D1、文件系统仿真 R2、26 个迁移脚本自动初始化——没有云账号也能全链路调试。</p>
-          <span class="rs-ttag">工程效率</span>
+          <span class="rs-tnum">保障 03</span><b>自研本地后端模拟器</b>
+          <p>线上同一套代码直接跑在本机，数据库、图片存储都在本地模拟。没有云账号也能跑通全链路，五个人才能并行开发。</p>
+          <span class="rs-ttag">开发效率</span>
         </div>
       </div>
-      <div class="rs-tech-final">同样的功能，常规做法要人工审核、二次请求、断网丢单；我们把它们变成规则、缓存和队列——这是这个项目真正的手艺。</div>
+      <div class="rs-tech-final">创新决定「这套东西以前没人这么做过」，保障决定「它不会在真实使用里散架」——两样都占，才算做完了。</div>
       <p class="rs-tech-foot">清远社区共享地图 · 参赛路演</p>
     </div>`;
     bd.addEventListener("click", (ev) => { if (ev.target === bd) bd.remove(); });

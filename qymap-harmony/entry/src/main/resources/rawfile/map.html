@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>清远社区地图</title>
+<style>
+  html, body { height: 100%; margin: 0; padding: 0; background: #EDEFE8; overflow: hidden;
+    -webkit-tap-highlight-color: transparent; }
+  #map { position: absolute; inset: 0; }
+  #err { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    padding: 28px; text-align: center; background: #F4F3ED; color: #8A5A00;
+    font: 14px/1.9 -apple-system, "HarmonyOS Sans SC", "PingFang SC", sans-serif; }
+
+  /* 自绘图钉：比默认标记更小更轻，减少 DOM 开销 */
+  .qy-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    border: 2px solid #FFFDF8; box-shadow: 0 2px 5px rgba(25, 43, 42, .25); }
+  .qy-pin::after { content: ""; position: absolute; left: 7px; top: 7px; width: 8px; height: 8px;
+    border-radius: 50%; background: rgba(255, 253, 248, .92); }
+
+  /* 自定义信息窗：与 App 卡片同一套奶油底 + 深绿字 */
+  .qy-card { width: 226px; background: #FFFDF8; border-radius: 14px; border: 1px solid #E4E7DF;
+    box-shadow: 0 8px 22px rgba(25, 43, 42, .16); padding: 12px 14px 13px;
+    font: 13px/1.6 -apple-system, "HarmonyOS Sans SC", "PingFang SC", sans-serif; color: #3F4F45; }
+  .qy-card .qy-name { font-size: 15px; font-weight: 700; color: #192B2A; margin-bottom: 5px; }
+  .qy-card .qy-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .qy-card .qy-tag { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 8px; }
+  .qy-card .qy-addr { font-size: 11.5px; color: #8A9A8F; flex: 1; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .qy-card .qy-desc { font-size: 12px; color: #6B7A70; max-height: 2.9em; overflow: hidden; }
+  .amap-info-content { padding: 0; background: transparent; }
+  .amap-info-close { display: none; }
+</style>
+<script>
+  window._AMapSecurityConfig = { securityJsCode: "23bdb3356d33258cc84de4c5ec773e5a" };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=4c6efd7f9af07c52ec413992cfde2971"></script>
+</head>
+<body>
+<div id="map"></div>
+<div id="err">网页地图加载失败<br>请检查手机网络；若仍失败，请在高德控制台把本应用加入该 Key 的域名白名单</div>
+<script>
+(function () {
+  var COLORS = {
+    scenic: '#6E8CA0', food: '#C96F5E', shopping: '#A97F92',
+    medical: '#7A9B84', school: '#7D8BB5', transit: '#C9A063'
+  };
+  var NAMES = {
+    scenic: '景点', food: '美食', shopping: '商圈',
+    medical: '医疗', school: '校园', transit: '车站'
+  };
+
+  var map = null, info = null, markers = [], spotIndex = {}, lastHash = '';
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  if (!window.AMap) {
+    document.getElementById('err').style.display = 'flex';
+    return;
+  }
+
+  map = new AMap.Map('map', {
+    zoom: 12,
+    center: [113.056, 23.6818],
+    viewMode: '2D',
+    resizeEnable: true,
+    animateEnable: false,
+    jogEnable: false
+  });
+  info = new AMap.InfoWindow({ isCustom: true, offset: new AMap.Pixel(0, -14), autoMove: true });
+  window.__qyMapReady = true;
+  map.on('click', function () { info.close(); });
+
+  var tilesReady = false;
+  map.on('complete', function () { tilesReady = true; });
+  setTimeout(function () {
+    if (!tilesReady) {
+      var el = document.getElementById('err');
+      el.innerHTML = '底图加载超时<br>请检查手机网络；若仍失败，请在高德控制台把本应用加入这个 Key 的域名白名单';
+      el.style.display = 'flex';
+    }
+  }, 6000);
+
+  function cardHTML(s) {
+    var color = COLORS[s.category] || '#2F6D5A';
+    var tag = NAMES[s.category] || '';
+    return '<div class="qy-card">'
+      + '<div class="qy-name">' + esc(s.name) + '</div>'
+      + '<div class="qy-meta"><span class="qy-tag" style="color:' + color + ';background:' + color + '22">'
+      + esc(tag) + '</span><span class="qy-addr">' + esc(s.address || '') + '</span></div>'
+      + (s.description ? '<div class="qy-desc">' + esc(s.description.slice(0, 48)) + '</div>' : '')
+      + '</div>';
+  }
+
+  function clearMarkers() {
+    for (var i = 0; i < markers.length; i++) { markers[i].setMap(null); }
+    markers = [];
+    spotIndex = {};
+  }
+
+  function draw(list) {
+    clearMarkers();
+    if (!Array.isArray(list) || list.length === 0) { return; }
+    for (var i = 0; i < list.length; i++) {
+      (function (s) {
+        var color = COLORS[s.category] || '#2F6D5A';
+        var marker = new AMap.Marker({
+          position: [s.lng, s.lat],
+          content: '<div class="qy-pin" style="background:' + color + '"></div>',
+          offset: new AMap.Pixel(-13, -30),
+          title: s.name || '',
+          extData: { id: s.id },
+          zIndex: 100
+        });
+        marker.on('click', function () {
+          info.setContent(cardHTML(s));
+          info.open(map, [s.lng, s.lat]);
+          // 回传原生：直接弹出 App 自己的底部卡片（带导航 / 详情）
+          if (window.qyBridge && typeof qyBridge.openSpot === 'function') {
+            try { qyBridge.openSpot(String(s.id)); } catch (e) { /* 忽略 */ }
+          }
+        });
+        marker.setMap(map);
+        markers.push(marker);
+        spotIndex[String(s.id)] = marker;
+      })(list[i]);
+    }
+    map.setFitView(markers, true, [70, 70, 70, 70]);
+  }
+
+  /* 由鸿蒙端调用：数据没变就不重绘，避免反复 fitView 抖动 */
+  window.renderSpots = function (list) {
+    var ids = Array.isArray(list) ? list.map(function (s) { return s.id; }).join(',') : '';
+    if (ids === lastHash) { return; }
+    lastHash = ids;
+    draw(list);
+  };
+
+  window.focusSpot = function (id) {
+    var marker = spotIndex[String(id)];
+    if (marker) { map.setZoomAndCenter(16, marker.getPosition(), true); }
+  };
+})();
+</script>
+</body>
+</html>

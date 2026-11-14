@@ -14,6 +14,7 @@ import { AsyncCallback, BusinessError } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { map, mapCommon, MapComponent } from '@kit.MapKit';
+import { webview } from '@kit.ArkWeb';
 import {
   CATEGORIES,
   CategoryInfo,
@@ -31,9 +32,34 @@ import { locateOnce } from '../common/utils/LocationUtil';
 import { openExternalUrl } from '../common/utils/AbilityUtil';
 import { openSpotDetail } from '../common/utils/NavUtil';
 import { Session } from '../common/utils/Session';
+import { PreferenceUtil } from '../common/utils/PreferenceUtil';
 import { Spot, SpotPhoto } from '../model/SpotModels';
 import { SpotLoad, SpotRepository } from '../service/SpotRepository';
+import { CommunityApi } from '../service/CommunityApi';
 import { CommunityAtlas } from './CommunityAtlas';
+
+/** 网页地图 → 原生的事件桥：点图钉时把点位 id 交回 ArkTS */
+class MapBridge {
+  onPick: (id: number) => void = (id: number): void => {};
+
+  openSpot(id: string): void {
+    const num: number = Number(id);
+    if (!Number.isNaN(num)) {
+      this.onPick(num);
+    }
+  }
+}
+
+/** 传给网页地图的轻量结构（ArkTS 不允许匿名对象字面量） */
+interface WebSpot {
+  id: number;
+  name: string;
+  category: string;
+  lat: number;
+  lng: number;
+  address: string;
+  description: string;
+}
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'QyMapTab';
@@ -54,9 +80,14 @@ export struct MapTab {
   @State selectedPhotos: SpotPhoto[] = [];
   @State errorText: string = '';
   @State nativeMap: boolean = true;
+  /** 原生地图不可用时的第二方案：WebView 加载高德网页地图 */
+  @State webMap: boolean = false;
+  @State webReady: boolean = false;
   @State locating: boolean = false;
 
   private controller: map.MapComponentController | null = null;
+  private webController: webview.WebviewController = new webview.WebviewController();
+  private bridge: MapBridge = new MapBridge();
   private markers: map.Marker[] = [];
   private markerSpots: Spot[] = [];
   private mapReady: boolean = false;
@@ -88,6 +119,12 @@ export struct MapTab {
     };
 
   aboutToAppear(): void {
+    this.bridge.onPick = (id: number): void => { this.pickSpot(id); };
+    // 记住上次可用的地图形态：真机原生可用就不必每次重试，模拟器直接进网页地图
+    if (PreferenceUtil.getString('map_mode', '') === 'web') {
+      this.nativeMap = false;
+      this.webMap = true;
+    }
     this.load();
     // 原生地图需要 AGC 配置；超时未就绪则自动降级，避免用户看到一片空白
     setTimeout(() => {
@@ -95,15 +132,70 @@ export struct MapTab {
         hilog.warn(DOMAIN, TAG, 'map not ready in 5s, fallback to atlas');
         this.fallbackToAtlas();
       }
-    }, 5000);
+    }, 2200);
   }
 
+  /** 原生地图不可用 → 先切网页地图；网页地图也失败 → 再退社区示意图 */
   private fallbackToAtlas(): void {
-    if (!this.nativeMap) {
+    if (this.nativeMap) {
+      this.nativeMap = false;
+      this.webMap = true;
+      PreferenceUtil.putString('map_mode', 'web');
+      toast(this.getUIContext(), '未检测到华为地图授权，已切换到网页地图');
       return;
     }
-    this.nativeMap = false;
-    toast(this.getUIContext(), '未检测到华为地图授权，已切换到社区示意图');
+    if (this.webMap) {
+      this.webMap = false;
+      toast(this.getUIContext(), '网页地图不可用，已切换到社区示意图');
+    }
+  }
+
+  /** 把当前筛选后的点位推给网页地图 */
+  private pushSpotsToWeb(): void {
+    if (!this.webMap || !this.webReady) {
+      return;
+    }
+    const list: WebSpot[] = this.shown.map((spot: Spot): WebSpot => {
+      const item: WebSpot = {
+        id: spot.id,
+        name: spot.name,
+        category: spot.category,
+        lat: spot.lat,
+        lng: spot.lng,
+        address: spot.address,
+        description: spot.description
+      };
+      return item;
+    });
+    const payload: string = JSON.stringify(list);
+    try {
+      this.webController.runJavaScript('window.renderSpots(' + payload + ')');
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'push spots to web map failed: %{public}s', JSON.stringify(error));
+    }
+  }
+
+  /** 页面加载完成后确认高德脚本是否就绪；失败则继续降级 */
+  private checkWebMap(): void {
+    try {
+      this.webController.runJavaScript('window.__qyMapReady === true', (err: BusinessError, result: string) => {
+        if (err !== undefined && err !== null) {
+          this.webReady = false;
+          this.fallbackToAtlas();
+          return;
+        }
+        if (result !== 'true') {
+          this.webReady = false;
+          this.fallbackToAtlas();
+          return;
+        }
+        this.webReady = true;
+        this.pushSpotsToWeb();
+      });
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'check web map failed: %{public}s', JSON.stringify(error));
+      this.fallbackToAtlas();
+    }
   }
 
   private context(): common.UIAbilityContext {
@@ -146,6 +238,10 @@ export struct MapTab {
   }
 
   private async syncMarkers(): Promise<void> {
+    if (this.webMap) {
+      this.pushSpotsToWeb();
+      return;
+    }
     const controller: map.MapComponentController | null = this.controller;
     if (controller === null || !this.nativeMap) {
       return;
@@ -206,6 +302,16 @@ export struct MapTab {
         return;
       }
     }
+  }
+
+  /** 网页地图点图钉 → 选中该点位，弹出 App 自己的底部卡片 */
+  private pickSpot(id: number): void {
+    const spot: Spot | undefined = this.spots.find((item: Spot) => item.id === id);
+    if (spot === undefined) {
+      return;
+    }
+    this.selected = spot;
+    this.loadSelectedPhotos(id);
   }
 
   /** 点击图钉后拉取该点位的社区照片，与网页端地图弹窗的照片墙对齐 */
@@ -285,7 +391,7 @@ export struct MapTab {
         .onClick(() => {
           this.locateMe();
         })
-      Button(this.nativeMap ? '示' : '图')
+      Button(this.nativeMap ? '图' : (this.webMap ? '网' : '示'))
         .fontSize(13)
         .width(42)
         .height(42)
@@ -294,11 +400,18 @@ export struct MapTab {
         .borderRadius(21)
         .border({ width: 1, color: '#DCE1D9' })
         .onClick(() => {
-          this.nativeMap = !this.nativeMap;
-          if (this.nativeMap) {
+          if (this.nativeMap) { // 图 → 网
+            this.nativeMap = false;
+            this.webMap = true;
+            PreferenceUtil.putString('map_mode', 'web');
+          } else if (this.webMap) { // 网 → 示
+            this.webMap = false;
+            this.webReady = false;
+          } else { // 示 → 图
+            this.nativeMap = true;
+            this.webMap = false;
             this.mapReady = false;
-          } else {
-            this.controller = null;
+            PreferenceUtil.putString('map_mode', 'native');
           }
         })
       Button('↻')
@@ -421,6 +534,22 @@ export struct MapTab {
           MapComponent({ mapOptions: this.mapOptions, mapCallback: this.mapCallback })
             .width('100%')
             .height('100%')
+        } else if (this.webMap) {
+          Web({ src: $rawfile('map.html'), controller: this.webController })
+            .width('100%')
+            .height('100%')
+            .javaScriptAccess(true)
+            .domStorageAccess(true)
+            .geolocationAccess(true)
+            .javaScriptProxy({
+              object: this.bridge,
+              name: 'qyBridge',
+              methodList: ['openSpot'],
+              controller: this.webController
+            })
+            .onPageEnd(() => {
+              this.checkWebMap();
+            })
         } else {
           CommunityAtlas({
             spots: this.shown,

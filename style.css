@@ -262,6 +262,13 @@ button { cursor: pointer; }
   .search-box input { padding: 4px 0; font-size: 12px; }
 }
 
+/* ---------------- 手机端私人面板表单：竖排堆叠（末尾权威规则，覆盖旧断点 display:block/width 残留） ---------------- */
+@media (max-width: 460px) {
+  .private-panel #mapForm, .private-panel #autoMapForm { display: flex; flex-direction: column; align-items: stretch; }
+  .private-panel #mapForm input, .private-panel #autoMapForm input { flex: 1 1 auto; width: 100%; min-width: 0; }
+  .private-panel #mapForm .primary-button, .private-panel #autoMapForm .primary-button { width: 100%; flex: 1 1 auto; margin-top: 0; }
+}
+
 /* ---------------- 苹果风组件刷新（叠加覆盖，统一圆角/阴影/交互质感） ----------------
    注意：.marker-pin 旧规则（长行内）已被末尾新体系覆盖，勿在此处重复定义 */
 .spot-card { border-radius: var(--radius-m); box-shadow: var(--shadow); border-color: transparent; }
