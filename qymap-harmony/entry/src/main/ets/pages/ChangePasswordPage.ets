@@ -9,6 +9,7 @@ import { toast } from '../common/utils/CommonUtil';
 import { describeError } from '../common/utils/HttpUtil';
 import { goBack } from '../common/utils/NavUtil';
 import { CommunityApi } from '../service/CommunityApi';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 
 @Entry
 @Component
@@ -50,7 +51,10 @@ struct ChangePasswordPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       Column({ space: 8 }) {
         Text('SECURITY')
           .fontSize(11)
@@ -80,8 +84,10 @@ struct ChangePasswordPage {
                 .type(InputType.Password)
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.newPassword = value;
                 })
@@ -97,8 +103,10 @@ struct ChangePasswordPage {
                 .type(InputType.Password)
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.confirmPassword = value;
                 })
@@ -107,9 +115,11 @@ struct ChangePasswordPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           if (this.errorText.length > 0) {
             Text(this.errorText)
@@ -144,9 +154,12 @@ struct ChangePasswordPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
     }
+      .width('100%')
+      .height('100%')
+      .padding({ top: 30, left: 16, right: 16, bottom: 16 })
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .padding({ top: 30, left: 16, right: 16, bottom: 16 })
-    .backgroundColor('#F4F3ED')
   }
 }

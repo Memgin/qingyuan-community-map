@@ -10,6 +10,7 @@ import { initialOf } from '../common/utils/CommonUtil';
 import { openChangePassword, openLogin } from '../common/utils/NavUtil';
 import { CommunityApi } from '../service/CommunityApi';
 import { ReviewNotifier } from '../common/utils/ReviewNotifier';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 import { DiscoverTab } from '../view/DiscoverTab';
 import { GuideTab } from '../view/GuideTab';
 import { MapTab } from '../view/MapTab';
@@ -84,7 +85,10 @@ struct Index {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       // ---------------- 品牌栏 ----------------
       Row({ space: 10 }) {
         Text('QY')
@@ -135,9 +139,10 @@ struct Index {
             .constraintSize({ maxWidth: 80 })
         }
         .padding({ left: 8, right: 10, top: 4, bottom: 4 })
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE)
+        .backgroundBlurStyle(BlurStyle.Thin)
         .borderRadius(16)
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
         .onClick(() => {
           if (!this.loggedIn) {
             this.goLogin();
@@ -148,7 +153,9 @@ struct Index {
       }
       .width('100%')
       .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-      .backgroundColor('#F4F3ED')
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       // ---------------- 主体 ----------------
       Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
@@ -177,13 +184,18 @@ struct Index {
       .barMode(BarMode.Fixed)
       .scrollable(false)
       .animationDuration(150)
-      .backgroundColor('#F4F3ED')
+      .backgroundColor(Color.Transparent)
+      .barBackgroundColor(GlassTheme.SURFACE)
+
       .onChange((index: number) => {
         this.currentIndex = index;
       })
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }

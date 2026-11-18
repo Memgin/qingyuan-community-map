@@ -9,6 +9,7 @@ import { STORAGE_LOGGED_IN, STORAGE_PENDING_SYNC, STORAGE_USERNAME, Session } fr
 import { PrivateMap, Spot } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
 import { SpotRepository } from '../service/SpotRepository';
+import { GlassTheme } from '../common/theme/GlassTheme';
 import { SpotCard } from './SpotCard';
 
 @Component
@@ -152,9 +153,11 @@ export struct MineTab {
     }
     .width('100%')
     .padding(18)
-    .backgroundColor('#FFFDF8')
+    .backgroundColor(GlassTheme.SURFACE)
+    .backgroundBlurStyle(BlurStyle.Thin)
     .borderRadius(16)
-    .border({ width: 1, color: '#DCE1D9' })
+    .border({ width: 1, color: GlassTheme.BORDER })
+    .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
   }
 
   @Builder
@@ -248,9 +251,11 @@ export struct MineTab {
     }
     .width('100%')
     .padding(18)
-    .backgroundColor('#FFFDF8')
+    .backgroundColor(GlassTheme.SURFACE)
+    .backgroundBlurStyle(BlurStyle.Thin)
     .borderRadius(16)
-    .border({ width: 1, color: '#DCE1D9' })
+    .border({ width: 1, color: GlassTheme.BORDER })
+    .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
   }
 
   @Builder
@@ -266,8 +271,10 @@ export struct MineTab {
           .layoutWeight(1)
           .height(38)
           .fontSize(13)
-          .backgroundColor('#F4F3ED')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(10)
+          .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           .onChange((value: string) => {
             this.newMapName = value;
           })
@@ -309,8 +316,10 @@ export struct MineTab {
           }
           .width('100%')
           .padding(10)
-          .backgroundColor('#F9F8F3')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(10)
+          .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           .onClick(() => {
             this.openMap(item);
           })
@@ -319,9 +328,11 @@ export struct MineTab {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFDF8')
+    .backgroundColor(GlassTheme.SURFACE)
+    .backgroundBlurStyle(BlurStyle.Thin)
     .borderRadius(16)
-    .border({ width: 1, color: '#DCE1D9' })
+    .border({ width: 1, color: GlassTheme.BORDER })
+    .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
   }
 
   build() {
@@ -442,7 +453,7 @@ export struct MineTab {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
+    .backgroundColor(Color.Transparent)
     .scrollBar(BarState.Off)
   }
 }

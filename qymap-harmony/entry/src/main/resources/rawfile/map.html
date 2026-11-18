@@ -144,6 +144,54 @@
     var marker = spotIndex[String(id)];
     if (marker) { map.setZoomAndCenter(16, marker.getPosition(), true); }
   };
+
+  /* ---------- 推荐路线：蓝色折线 + 序号标签，由鸿蒙端调用 ---------- */
+  var routeOverlays = [];
+  window.clearRoute = function () {
+    for (var i = 0; i < routeOverlays.length; i++) { map.remove(routeOverlays[i]); }
+    routeOverlays = [];
+  };
+  window.renderRoute = function (list) {
+    if (!Array.isArray(list) || list.length < 2) { return; }
+    window.clearRoute();
+    var path = list.map(function (s) { return [s.lng, s.lat]; });
+    var line = new AMap.Polyline({
+      path: path,
+      strokeColor: '#2F80ED',
+      strokeWeight: 6,
+      strokeOpacity: 0.92,
+      lineJoin: 'round',
+      showDir: true
+    });
+    routeOverlays.push(line);
+    map.add(line);
+    for (var i = 0; i < list.length; i++) {
+      var label = new AMap.Text({
+        text: String(i + 1),
+        position: [list[i].lng, list[i].lat],
+        anchor: 'center',
+        draggable: false,
+        cursor: 'pointer',
+        style: {
+          'background-color': '#2F80ED',
+          'border': '2px solid #FFFDF8',
+          'border-radius': '50%',
+          'width': '22px',
+          'height': '22px',
+          'line-height': '18px',
+          'text-align': 'center',
+          'color': '#FFFFFF',
+          'font-size': '12px',
+          'font-weight': '700',
+          'box-shadow': '0 2px 6px rgba(31,61,51,.35)',
+          'padding': '0'
+        }
+      });
+      routeOverlays.push(label);
+      map.add(label);
+    }
+    map.setFitView(routeOverlays, true, [80, 80, 80, 80]);
+  };
 })();
 </script>
 </body>

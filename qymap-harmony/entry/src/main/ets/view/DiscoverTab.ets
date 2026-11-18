@@ -14,6 +14,7 @@ import { Spot } from '../model/SpotModels';
 import { SpotListResult } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
 import { SpotRepository } from '../service/SpotRepository';
+import { GlassTheme } from '../common/theme/GlassTheme';
 import { SpotCard } from './SpotCard';
 
 @Component
@@ -110,9 +111,10 @@ export struct DiscoverTab {
           .layoutWeight(1)
           .height(40)
           .fontSize(14)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(20)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
           .onChange((value: string) => {
             this.keyword = value;
             this.scheduleSearch();
@@ -141,8 +143,9 @@ export struct DiscoverTab {
             }
             .padding({ left: 12, right: 12, top: 6, bottom: 6 })
             .borderRadius(16)
-            .backgroundColor(this.category === item.key ? item.color : '#FFFDF8')
-            .border({ width: 1, color: this.category === item.key ? item.color : '#DCE1D9' })
+            .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
+            .backgroundBlurStyle(BlurStyle.Thin)
+            .border({ width: 1, color: this.category === item.key ? item.color : GlassTheme.BORDER })
             .onClick(() => {
               this.category = item.key;
               this.page = 1;
@@ -165,9 +168,10 @@ export struct DiscoverTab {
       Button('← 上一页')
         .fontSize(13)
         .height(34)
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE_SOFT)
+        .backgroundBlurStyle(BlurStyle.Thin)
         .fontColor(this.page > 1 ? '#2F6D5A' : '#B9C2BC')
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
         .enabled(this.page > 1)
         .onClick(() => {
           if (this.page > 1) {
@@ -183,9 +187,10 @@ export struct DiscoverTab {
       Button('下一页 →')
         .fontSize(13)
         .height(34)
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE_SOFT)
+        .backgroundBlurStyle(BlurStyle.Thin)
         .fontColor(this.page < this.totalPages() ? '#2F6D5A' : '#B9C2BC')
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
         .enabled(this.page < this.totalPages())
         .onClick(() => {
           if (this.page < this.totalPages()) {
@@ -281,6 +286,6 @@ export struct DiscoverTab {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
+    .backgroundColor(Color.Transparent)
   }
 }

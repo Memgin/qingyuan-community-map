@@ -9,6 +9,7 @@ import { describeError } from '../common/utils/HttpUtil';
 import { goBack, openSpotDetail, readPrivateMapName, readPrivateMapParam } from '../common/utils/NavUtil';
 import { Spot } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 import { SpotCard } from '../view/SpotCard';
 
 @Entry
@@ -38,7 +39,10 @@ struct PrivateMapPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       Row({ space: 10 }) {
         Text('‹')
           .fontSize(24)
@@ -71,6 +75,9 @@ struct PrivateMapPage {
       }
       .width('100%')
       .padding({ left: 8, right: 12, top: 10, bottom: 10 })
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       if (this.loading) {
         Column() {
@@ -137,8 +144,11 @@ struct PrivateMapPage {
         .scrollBar(BarState.Off)
       }
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }

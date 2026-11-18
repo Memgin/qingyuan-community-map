@@ -5,12 +5,24 @@
  * 后端除了返回中文文案，还会返回 spotIds（文案里提到的点位 id），
  * 这里据此把对应点位高亮展示，做到「文字 + 点位」联动。
  */
-import { MAP_CENTER_LAT, MAP_CENTER_LNG, categoryColor, categoryIcon, categoryLabel } from '../common/constants/AppConstants';
+import {
+  MAP_CENTER_LAT,
+  MAP_CENTER_LNG,
+  SEASON_THEMES,
+  SeasonTheme,
+  categoryColor,
+  categoryIcon,
+  categoryLabel,
+  currentSeasonTheme
+} from '../common/constants/AppConstants';
 import { toast } from '../common/utils/CommonUtil';
 import { describeError } from '../common/utils/HttpUtil';
 import { openSpotDetail } from '../common/utils/NavUtil';
+import { Session } from '../common/utils/Session';
 import { GeoPoint, RecommendResult, Spot } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
+import { orderRouteSpots } from '../service/RouteService';
+import { GlassTheme } from '../common/theme/GlassTheme';
 
 @Component
 export struct GuideTab {
@@ -30,10 +42,19 @@ export struct GuideTab {
     '坐城际前想在附近转转'
   ];
 
+  /** 当季主题（按当前月份自动判定，用于高亮「当季」角标） */
+  private seasonNow: SeasonTheme | null = currentSeasonTheme();
+
   private async ask(text: string): Promise<void> {
     const question: string = text.trim();
     if (question.length < 2) {
       toast(this.getUIContext(), '请输入至少 2 个字的推荐需求');
+      return;
+    }
+    // AI 推荐在后端要求登录；这里先拦一道，免得白等 20 秒超时才看到提示
+    if (!Session.isLoggedIn()) {
+      this.errorText = '请先登录后再使用 AI 推荐';
+      toast(this.getUIContext(), '请先登录后再使用 AI 推荐');
       return;
     }
     this.asking = true;
@@ -50,6 +71,11 @@ export struct GuideTab {
         const all: Spot[] = await CommunityApi.mapSpots();
         const ids: number[] = result.spotIds;
         this.matched = all.filter((item: Spot) => ids.indexOf(item.id) >= 0);
+        // 把命中的点位交给地图页画成推荐路线（MapTab 监听 AppStorage 变化）
+        if (this.matched.length >= 2) {
+          const ordered: Spot[] = orderRouteSpots(this.matched);
+          AppStorage.setOrCreate('routeSpotIds', ordered.map((item: Spot) => item.id).join(','));
+        }
       }
     } catch (err) {
       this.errorText = describeError(err);
@@ -86,9 +112,10 @@ export struct GuideTab {
           .width('100%')
           .height(88)
           .fontSize(14)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(12)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
           .onChange((value: string) => {
             this.prompt = value;
           })
@@ -104,6 +131,60 @@ export struct GuideTab {
             this.ask(this.prompt);
           })
 
+        // ---------------- 季节主题 ----------------
+        Column({ space: 8 }) {
+          Row({ space: 6 }) {
+            Text('季节主题')
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#192B2A')
+            Text('点一下直接问')
+              .fontSize(11)
+              .fontColor('#9AA6A0')
+          }
+          .width('100%')
+
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(SEASON_THEMES, (item: SeasonTheme) => {
+              Row({ space: 6 }) {
+                Text(item.icon)
+                  .fontSize(12)
+                  .fontColor('#FFFFFF')
+                  .textAlign(TextAlign.Center)
+                  .width(20)
+                  .height(20)
+                  .borderRadius(10)
+                  .backgroundColor(item.color)
+                Text(item.label)
+                  .fontSize(13)
+                  .fontColor('#192B2A')
+                if (this.seasonNow !== null && this.seasonNow.key === item.key) {
+                  Text('当季')
+                    .fontSize(10)
+                    .fontColor('#FFFFFF')
+                    .padding({ left: 5, right: 5, top: 1, bottom: 1 })
+                    .backgroundColor(item.color)
+                    .borderRadius(6)
+                }
+              }
+              .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+              .margin({ right: 8, bottom: 8 })
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
+              .borderRadius(16)
+              .border({ width: 1, color: GlassTheme.BORDER })
+              .enabled(!this.asking)
+              .onClick(() => {
+                this.prompt = item.prompt;
+                this.ask(item.prompt);
+              })
+            }, (item: SeasonTheme) => item.key)
+          }
+          .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+
         // ---------------- 快捷提问 ----------------
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.examples, (item: string) => {
@@ -112,9 +193,10 @@ export struct GuideTab {
               .fontColor('#4A5A54')
               .padding({ left: 10, right: 10, top: 6, bottom: 6 })
               .margin({ right: 8, bottom: 8 })
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .borderRadius(14)
-              .border({ width: 1, color: '#DCE1D9' })
+              .border({ width: 1, color: GlassTheme.BORDER })
               .onClick(() => {
                 this.prompt = item;
                 this.ask(item);
@@ -133,8 +215,10 @@ export struct GuideTab {
           }
           .width('100%')
           .padding(14)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(12)
+          .border({ width: 1, color: GlassTheme.BORDER })
         }
 
         if (this.errorText.length > 0) {
@@ -152,8 +236,10 @@ export struct GuideTab {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(14)
-          .backgroundColor('#FDECEC')
+          .backgroundColor('#CCFDECEC')
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(12)
+          .border({ width: 1, color: '#B3FFFFFF' })
         }
 
         if (this.recommendation.length > 0) {
@@ -185,9 +271,10 @@ export struct GuideTab {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(14)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(12)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
         }
 
         if (this.matched.length > 0) {
@@ -224,9 +311,10 @@ export struct GuideTab {
               }
               .width('100%')
               .padding(10)
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .borderRadius(10)
-              .border({ width: 1, color: '#DCE1D9' })
+              .border({ width: 1, color: GlassTheme.BORDER })
               .onClick(() => {
                 this.openDetail(item);
               })
@@ -241,7 +329,7 @@ export struct GuideTab {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
+    .backgroundColor(Color.Transparent)
     .scrollBar(BarState.Off)
   }
 }

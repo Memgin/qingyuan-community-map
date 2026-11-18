@@ -10,6 +10,7 @@ import { goBack } from '../common/utils/NavUtil';
 import { SessionUser } from '../model/SpotModels';
 import { Session } from '../common/utils/Session';
 import { CommunityApi } from '../service/CommunityApi';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 
 @Entry
 @Component
@@ -72,7 +73,10 @@ struct LoginPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       // 顶部返回
       Row({ space: 10 }) {
         Text('‹')
@@ -92,6 +96,9 @@ struct LoginPage {
       }
       .width('100%')
       .padding({ left: 8, right: 16, top: 10, bottom: 10 })
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
         Column({ space: 16 }) {
@@ -118,8 +125,10 @@ struct LoginPage {
               TextInput({ text: this.username, placeholder: '2-24 个字符' })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.username = value;
                 })
@@ -135,8 +144,10 @@ struct LoginPage {
                 .type(InputType.Password)
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.password = value;
                 })
@@ -145,9 +156,11 @@ struct LoginPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           if (this.errorText.length > 0) {
             Text(this.errorText)
@@ -203,8 +216,10 @@ struct LoginPage {
               TextInput({ text: this.username, placeholder: '要找回的账号用户名' })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.username = value;
                 })
@@ -219,8 +234,10 @@ struct LoginPage {
               TextInput({ text: this.forgotNote, placeholder: '如注册时间、常用地点，便于管理员确认身份' })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.forgotNote = value;
                 })
@@ -229,9 +246,11 @@ struct LoginPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           if (this.forgotMessage.length > 0) {
             Text(this.forgotMessage)
@@ -288,9 +307,10 @@ struct LoginPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(14)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(14)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
         }
         .width('100%')
         .padding(16)
@@ -298,8 +318,11 @@ struct LoginPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }

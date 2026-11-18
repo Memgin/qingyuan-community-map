@@ -3,6 +3,7 @@
  */
 import { categoryColor, categoryIcon, categoryLabel, statusLabel } from '../common/constants/AppConstants';
 import { relativeTime } from '../common/utils/CommonUtil';
+import { GlassTheme } from '../common/theme/GlassTheme';
 import { Spot } from '../model/SpotModels';
 
 @Component
@@ -106,9 +107,11 @@ export struct SpotCard {
     }
     .width('100%')
     .padding(14)
-    .backgroundColor('#FFFDF8')
+    .backgroundColor(GlassTheme.SURFACE)
+    .backgroundBlurStyle(BlurStyle.Thin)
     .borderRadius(14)
-    .border({ width: 1, color: '#DCE1D9' })
+    .border({ width: 1, color: GlassTheme.BORDER })
+    .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
     .onClick(() => {
       this.onOpen(this.spot);
     })

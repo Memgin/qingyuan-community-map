@@ -21,6 +21,7 @@ import { Session } from '../common/utils/Session';
 import { PickedImage, pickOneImage } from '../common/utils/ImageUtil';
 import { LikeResult, PrivateMap, Spot, SpotPhoto } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 import { CommunityAtlas } from '../view/CommunityAtlas';
 
 @Entry
@@ -188,7 +189,10 @@ struct SpotDetailPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       // ---------------- 顶栏 ----------------
       Row({ space: 10 }) {
         Text('‹')
@@ -215,7 +219,9 @@ struct SpotDetailPage {
       }
       .width('100%')
       .padding({ left: 8, right: 12, top: 10, bottom: 10 })
-      .backgroundColor('#F4F3ED')
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
         Column({ space: 14 }) {
@@ -293,7 +299,8 @@ struct SpotDetailPage {
               .fontSize(13)
               .height(38)
               .width('100%')
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .enabled(!this.photoBusy)
@@ -304,9 +311,11 @@ struct SpotDetailPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           // ---------------- 标题区 ----------------
           Column({ space: 10 }) {
@@ -358,9 +367,11 @@ struct SpotDetailPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           // ---------------- 位置信息 ----------------
           Column({ space: 10 }) {
@@ -406,9 +417,11 @@ struct SpotDetailPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           // ---------------- 操作 ----------------
           Row({ space: 10 }) {
@@ -426,7 +439,8 @@ struct SpotDetailPage {
               .fontSize(14)
               .height(42)
               .layoutWeight(1)
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {
@@ -436,7 +450,8 @@ struct SpotDetailPage {
               .fontSize(14)
               .height(42)
               .layoutWeight(1)
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {
@@ -465,9 +480,10 @@ struct SpotDetailPage {
                 }
                 .width('100%')
                 .padding(10)
-                .backgroundColor('#FFFDF8')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
-                .border({ width: 1, color: '#DCE1D9' })
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onClick(() => {
                   this.addToMap(item);
                 })
@@ -475,8 +491,10 @@ struct SpotDetailPage {
             }
             .width('100%')
             .padding(14)
-            .backgroundColor('#F9F8F3')
+            .backgroundColor(GlassTheme.SURFACE_SOFT)
+            .backgroundBlurStyle(BlurStyle.Thin)
             .borderRadius(14)
+            .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           }
 
           // ---------------- 举报 ----------------
@@ -489,8 +507,10 @@ struct SpotDetailPage {
               TextInput({ text: this.reportReason, placeholder: '说明原因（2-200 字）' })
                 .height(40)
                 .fontSize(13)
-                .backgroundColor('#FFFDF8')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.reportReason = value;
                 })
@@ -499,9 +519,10 @@ struct SpotDetailPage {
                   .fontSize(13)
                   .height(36)
                   .layoutWeight(1)
-                  .backgroundColor('#FFFDF8')
+                  .backgroundColor(GlassTheme.SURFACE_SOFT)
+                  .backgroundBlurStyle(BlurStyle.Thin)
                   .fontColor('#71807A')
-                  .border({ width: 1, color: '#DCE1D9' })
+                  .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                   .onClick(() => {
                     this.showReport = false;
                   })
@@ -539,8 +560,11 @@ struct SpotDetailPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }

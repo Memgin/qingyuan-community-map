@@ -87,6 +87,65 @@ export function categoryLabel(key: string): string {
   return '其他';
 }
 
+/**
+ * 季节主题推荐。
+ *
+ * 复用已有的 POST /api/recommend 接口：每个主题只是一句预设的自然语言需求，
+ * 点击后直接走 AI 推荐流程，后端无需改动。
+ * months 为该主题对应的月份区间（含端点），用于自动高亮「当季」。
+ */
+export class SeasonTheme {
+  key: string;
+  label: string;
+  icon: string;
+  color: string;
+  prompt: string;
+  months: number[];
+
+  constructor(key: string, label: string, icon: string, color: string, prompt: string, months: number[]) {
+    this.key = key;
+    this.label = label;
+    this.icon = icon;
+    this.color = color;
+    this.prompt = prompt;
+    this.months = months;
+  }
+}
+
+export const SEASON_THEMES: SeasonTheme[] = [
+  new SeasonTheme(
+    'spring', '春 · 赏花踏青', '花', '#E88FA8',
+    '春天想赏花踏青，推荐几个适合出游的地方',
+    [2, 3, 4]
+  ),
+  new SeasonTheme(
+    'summer', '夏 · 亲水避暑', '水', '#4C9DC4',
+    '夏天想找亲水避暑的地方，推荐几个凉爽的好去处',
+    [5, 6, 7]
+  ),
+  new SeasonTheme(
+    'autumn', '秋 · 登高望远', '叶', '#D18B47',
+    '秋天想登高望远看秋色，推荐几个适合的地方',
+    [8, 9, 10]
+  ),
+  new SeasonTheme(
+    'winter', '冬 · 暖胃食补', '汤', '#9C7BB8',
+    '冬天想暖胃食补，推荐几家好吃又暖和的店',
+    [11, 12, 1]
+  )
+];
+
+/** 按当前月份取「当季」主题；无匹配时返回 null */
+export function currentSeasonTheme(): SeasonTheme | null {
+  const month: number = new Date().getMonth() + 1;
+  for (let i = 0; i < SEASON_THEMES.length; i++) {
+    if (SEASON_THEMES[i].months.indexOf(month) >= 0) {
+      return SEASON_THEMES[i];
+    }
+  }
+  return null;
+}
+
 /** 取分类主题色 */
 export function categoryColor(key: string): string {
   for (let i = 0; i < CATEGORIES.length; i++) {

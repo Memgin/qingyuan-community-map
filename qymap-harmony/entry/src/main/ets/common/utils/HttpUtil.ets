@@ -59,35 +59,54 @@ export function buildUrl(path: string, query?: Record<string, string>): string {
   return `${path}?${parts.join('&')}`;
 }
 
-/** 统一发送请求 */
+/**
+ * 统一发送请求。
+ *
+ * 后端跑在 Cloudflare Pages 上，实测偶发 10~30 秒才响应甚至超时，
+ * 因此对 GET 这类幂等请求做一次自动重试：超时/连接失败时换一条链路再试，
+ * 避免用户只看到「网络异常」而白白等待。
+ */
 async function send(method: http.RequestMethod, url: string, header: Record<string, string>,
   extraData?: string | ArrayBuffer): Promise<RawResponse> {
-  const request = http.createHttp();
-  try {
-    const options: http.HttpRequestOptions = {
-      method: method,
-      header: header,
-      connectTimeout: 15000,
-      readTimeout: 20000,
-      expectDataType: http.HttpDataType.STRING,
-      usingCache: false
-    };
-    if (extraData !== undefined) {
-      options.extraData = extraData;
+  // 只有幂等请求才重试，避免重复提交点位/照片
+  const retryable: boolean = method === http.RequestMethod.GET;
+  const maxAttempts: number = retryable ? 2 : 1;
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const request = http.createHttp();
+    try {
+      const options: http.HttpRequestOptions = {
+        method: method,
+        header: header,
+        // 首次给足时间；重试时缩短超时，尽快失败并回退到本地缓存
+        connectTimeout: attempt === 0 ? 12000 : 8000,
+        readTimeout: attempt === 0 ? 15000 : 10000,
+        expectDataType: http.HttpDataType.STRING,
+        usingCache: false
+      };
+      if (extraData !== undefined) {
+        options.extraData = extraData;
+      }
+      const response = await request.request(url, options);
+      const result: string | Object | ArrayBuffer = response.result;
+      let body: string = '';
+      if (typeof result === 'string') {
+        body = result;
+      } else {
+        body = JSON.stringify(result);
+      }
+      const status: number = response.responseCode as number;
+      return new RawResponse(status, body);
+    } catch (err) {
+      lastError = err as Error;
+      if (attempt + 1 < maxAttempts) {
+        hilog.warn(DOMAIN, TAG, 'request failed, retrying: %{public}s', (err as Error).message);
+      }
+    } finally {
+      request.destroy();
     }
-    const response = await request.request(url, options);
-    const result: string | Object | ArrayBuffer = response.result;
-    let body: string = '';
-    if (typeof result === 'string') {
-      body = result;
-    } else {
-      body = JSON.stringify(result);
-    }
-    const status: number = response.responseCode as number;
-    return new RawResponse(status, body);
-  } finally {
-    request.destroy();
   }
+  throw lastError as Error;
 }
 
 /** GET 请求 */

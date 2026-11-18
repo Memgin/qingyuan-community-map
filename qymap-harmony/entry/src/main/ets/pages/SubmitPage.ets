@@ -17,6 +17,7 @@ import { PickedImage, pickOneImage } from '../common/utils/ImageUtil';
 import { Place, Spot, SubmitSpotPayload } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
 import { SpotRepository, SubmitOutcome } from '../service/SpotRepository';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 import { CommunityAtlas } from '../view/CommunityAtlas';
 
 @Entry
@@ -218,7 +219,10 @@ struct SubmitPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       // ---------------- 顶栏 ----------------
       Row({ space: 10 }) {
         Text('‹')
@@ -238,6 +242,9 @@ struct SubmitPage {
       }
       .width('100%')
       .padding({ left: 8, right: 12, top: 10, bottom: 10 })
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
         Column({ space: 14 }) {
@@ -260,8 +267,10 @@ struct SubmitPage {
               TextInput({ text: this.name, placeholder: '例如：北江边的日落位' })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.name = value;
                 })
@@ -273,8 +282,10 @@ struct SubmitPage {
               TextInput({ text: this.address, placeholder: '例如：清远站、飞来湖公园' })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.address = value;
                 })
@@ -287,7 +298,8 @@ struct SubmitPage {
                 Button(this.searchingPlace ? '检索中…' : '⌕ 检索并定位')
                   .fontSize(12)
                   .height(36)
-                  .backgroundColor('#FFFDF8')
+                  .backgroundColor(GlassTheme.SURFACE_SOFT)
+                  .backgroundBlurStyle(BlurStyle.Thin)
                   .fontColor('#2F6D5A')
                   .border({ width: 1, color: '#2F6D5A' })
                   .enabled(!this.searchingPlace)
@@ -322,8 +334,10 @@ struct SubmitPage {
                     }
                     .width('100%')
                     .padding(10)
-                    .backgroundColor('#F4F3ED')
+                    .backgroundColor(GlassTheme.SURFACE_SOFT)
+                    .backgroundBlurStyle(BlurStyle.Thin)
                     .borderRadius(10)
+                    .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                     .onClick(() => {
                       this.applyPlace(place);
                     })
@@ -343,7 +357,8 @@ struct SubmitPage {
                     .fontColor(this.category === item.key ? '#FFFFFF' : '#192B2A')
                     .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                     .margin({ right: 8, bottom: 8 })
-                    .backgroundColor(this.category === item.key ? categoryColor(item.key) : '#F4F3ED')
+                    .backgroundColor(this.category === item.key ? categoryColor(item.key) : GlassTheme.SURFACE_SOFT)
+                    .backgroundBlurStyle(BlurStyle.Thin)
                     .borderRadius(16)
                     .onClick(() => {
                       this.category = item.key;
@@ -359,8 +374,10 @@ struct SubmitPage {
               TextArea({ text: this.description, placeholder: '说说这里为什么值得来（2-120 字）' })
                 .height(76)
                 .fontSize(14)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   this.description = value;
                 })
@@ -373,7 +390,8 @@ struct SubmitPage {
                 Button(this.imageUri.length > 0 ? '重新选择图片' : '选择图片')
                   .fontSize(13)
                   .height(38)
-                  .backgroundColor('#FFFDF8')
+                  .backgroundColor(GlassTheme.SURFACE_SOFT)
+                  .backgroundBlurStyle(BlurStyle.Thin)
                   .fontColor('#2F6D5A')
                   .border({ width: 1, color: '#2F6D5A' })
                   .onClick(() => {
@@ -401,9 +419,11 @@ struct SubmitPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           // ---------------- 坐标 ----------------
           Column({ space: 10 }) {
@@ -431,8 +451,10 @@ struct SubmitPage {
                 .height(38)
                 .fontSize(13)
                 .layoutWeight(1)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   const parsed: number = Number.parseFloat(value);
                   if (!Number.isNaN(parsed)) {
@@ -444,8 +466,10 @@ struct SubmitPage {
                 .height(38)
                 .fontSize(13)
                 .layoutWeight(1)
-                .backgroundColor('#F4F3ED')
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundBlurStyle(BlurStyle.Thin)
                 .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
                   const parsed: number = Number.parseFloat(value);
                   if (!Number.isNaN(parsed)) {
@@ -478,9 +502,11 @@ struct SubmitPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(16)
-          .border({ width: 1, color: '#DCE1D9' })
+          .border({ width: 1, color: GlassTheme.BORDER })
+          .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
 
           // ---------------- 提交 ----------------
           if (this.message.length > 0) {
@@ -518,8 +544,11 @@ struct SubmitPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }

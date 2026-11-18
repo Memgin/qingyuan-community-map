@@ -33,9 +33,11 @@ import { openExternalUrl } from '../common/utils/AbilityUtil';
 import { openSpotDetail } from '../common/utils/NavUtil';
 import { Session } from '../common/utils/Session';
 import { PreferenceUtil } from '../common/utils/PreferenceUtil';
+import { GlassTheme } from '../common/theme/GlassTheme';
 import { Spot, SpotPhoto } from '../model/SpotModels';
 import { SpotLoad, SpotRepository } from '../service/SpotRepository';
 import { CommunityApi } from '../service/CommunityApi';
+import { RoutePlan, RouteSegment, orderRouteSpots, planRoute } from '../service/RouteService';
 import { CommunityAtlas } from './CommunityAtlas';
 
 /** 网页地图 → 原生的事件桥：点图钉时把点位 id 交回 ArkTS */
@@ -61,6 +63,13 @@ interface WebSpot {
   description: string;
 }
 
+/** 传给网页地图的路线点位结构 */
+interface WebRouteSpot {
+  lat: number;
+  lng: number;
+  name: string;
+}
+
 const DOMAIN: number = 0x0000;
 const TAG: string = 'QyMapTab';
 
@@ -68,6 +77,13 @@ const TAG: string = 'QyMapTab';
 export struct MapTab {
   /** 由首页传入：当前 Tab 是否可见，切回来时按需刷新 */
   @Prop active: boolean = false;
+
+  /**
+   * AI 向导推荐命中的点位 id 串（逗号分隔）。
+   * 向导页写入 AppStorage，这里用 StorageLink 双向绑定，
+   * 一有推荐结果就自动把地图切到「推荐路线」模式。
+   */
+  @StorageLink('routeSpotIds') @Watch('onRouteIdsChanged') routeSpotIds: string = '';
 
   @State spots: Spot[] = [];
   @State shown: Spot[] = [];
@@ -84,13 +100,29 @@ export struct MapTab {
   @State webMap: boolean = false;
   @State webReady: boolean = false;
   @State locating: boolean = false;
+  /** 推荐路线：非空时在地图上叠加路线折线与序号徽标 */
+  @State routeOn: boolean = false;
+  @State routeSummary: string = '';
+  @State routePlanning: boolean = false;
 
   private controller: map.MapComponentController | null = null;
   private webController: webview.WebviewController = new webview.WebviewController();
   private bridge: MapBridge = new MapBridge();
   private markers: map.Marker[] = [];
   private markerSpots: Spot[] = [];
+  /** 路线折线与序号徽标（退出路线时统一清理） */
+  private routeLines: map.MapPolyline[] = [];
+  private routeBadges: map.Marker[] = [];
+  private routeBadgeSpots: Spot[] = [];
+  /** 控制器已回调：只说明 MapComponent 初始化成功，不代表瓦片画出来了 */
   private mapReady: boolean = false;
+  /**
+   * 瓦片真正渲染完成（收到 mapLoad 事件）。
+   * 这是判断原生地图是否可用的唯一可靠信号——授权失败时控制器照样会回调成功，
+   * 但地图容器永远是空白，只能靠 mapLoad 有没有来区分。
+   */
+  private mapLoaded: boolean = false;
+  private fallbackTimer: number = -1;
 
   // 缩放控件与定位控件与网页端保持一致（定位权限已在 module.json5 声明）
   private mapOptions: mapCommon.MapOptions = {
@@ -107,15 +139,31 @@ export struct MapTab {
     (err: BusinessError, controller: map.MapComponentController) => {
       if (err !== undefined && err !== null) {
         hilog.warn(DOMAIN, TAG, 'map init failed: %{public}s', JSON.stringify(err));
-        this.fallbackToAtlas();
+        this.fallbackToAtlas('地图初始化失败');
         return;
       }
       this.controller = controller;
       this.mapReady = true;
+
+      // 监听地图真正加载完成：只有收到 mapLoad 才算瓦片能正常渲染
+      const events: map.MapEventManager = controller.getEventManager();
+      events.on('mapLoad', () => {
+        this.mapLoaded = true;
+        this.clearFallbackTimer();
+        hilog.info(DOMAIN, TAG, 'mapLoad fired, native map is ready');
+      });
+      // 授权失败 / 网络异常时 SDK 会抛 error，直接降级
+      events.on('error', (error: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'map error: %{public}s', JSON.stringify(error));
+        this.fallbackToAtlas('华为地图授权不可用');
+      });
+
       controller.on('markerClick', (marker: map.Marker) => {
         this.onMarkerClick(marker);
       });
       this.syncMarkers();
+      // 地图就绪后补画之前挂起的路线
+      this.maybeDrawPendingRoute();
     };
 
   aboutToAppear(): void {
@@ -126,26 +174,64 @@ export struct MapTab {
       this.webMap = true;
     }
     this.load();
-    // 原生地图需要 AGC 配置；超时未就绪则自动降级，避免用户看到一片空白
-    setTimeout(() => {
-      if (!this.mapReady && this.nativeMap) {
-        hilog.warn(DOMAIN, TAG, 'map not ready in 5s, fallback to atlas');
-        this.fallbackToAtlas();
-      }
-    }, 2200);
+    if (this.nativeMap) {
+      this.startFallbackTimer();
+    }
   }
 
-  /** 原生地图不可用 → 先切网页地图；网页地图也失败 → 再退社区示意图 */
-  private fallbackToAtlas(): void {
-    if (this.nativeMap) {
+  /**
+   * 调试入口：地图就绪且点位加载完成后，若 AppStorage 已带路线点位则补画。
+   * 正常情况下 @Watch 会处理；这里兜住「先有路线、后加载点位」的时序。
+   */
+  private maybeDrawPendingRoute(): void {
+    if (this.routeSpotIds.length === 0) {
+      return;
+    }
+    this.onRouteIdsChanged();
+  }
+
+  aboutToDisappear(): void {
+    this.clearFallbackTimer();
+  }
+
+  /**
+   * 原生地图需要 AGC 开通「地图服务」、client_id 与签名证书指纹匹配。
+   * 任何一环不满足时，MapComponent 依然会回调成功、图钉也照样能叠上去，
+   * 但底图是一片空白——所以必须等到 mapLoad 才认为地图可用。
+   */
+  private startFallbackTimer(): void {
+    this.clearFallbackTimer();
+    this.fallbackTimer = setTimeout(() => {
+      this.fallbackTimer = -1;
+      if (!this.mapLoaded && this.nativeMap) {
+        hilog.warn(DOMAIN, TAG, 'mapLoad not fired in 6s, fallback to atlas');
+        this.fallbackToAtlas('未检测到华为地图授权，已切换到社区示意图');
+      }
+    }, 6000);
+  }
+
+  private clearFallbackTimer(): void {
+    if (this.fallbackTimer !== -1) {
+      clearTimeout(this.fallbackTimer);
+      this.fallbackTimer = -1;
+    }
+  }
+
+  private fallbackToAtlas(reason: string): void {
+    if (this.nativeMap) { // 第一级：原生 → 网页地图
+      this.clearFallbackTimer();
       this.nativeMap = false;
+      this.mapLoaded = false;
+      this.controller = null;
       this.webMap = true;
+      this.webReady = false;
       PreferenceUtil.putString('map_mode', 'web');
       toast(this.getUIContext(), '未检测到华为地图授权，已切换到网页地图');
       return;
     }
-    if (this.webMap) {
+    if (this.webMap) { // 第二级：网页地图也不可用 → 社区示意图
       this.webMap = false;
+      this.webReady = false;
       toast(this.getUIContext(), '网页地图不可用，已切换到社区示意图');
     }
   }
@@ -179,22 +265,66 @@ export struct MapTab {
   private checkWebMap(): void {
     try {
       this.webController.runJavaScript('window.__qyMapReady === true', (err: BusinessError, result: string) => {
-        if (err !== undefined && err !== null) {
+        if (err !== undefined && err !== null || result !== 'true') {
           this.webReady = false;
-          this.fallbackToAtlas();
-          return;
-        }
-        if (result !== 'true') {
-          this.webReady = false;
-          this.fallbackToAtlas();
+          this.fallbackToAtlas('网页地图不可用');
           return;
         }
         this.webReady = true;
         this.pushSpotsToWeb();
+        // 网页就绪前向导已给出推荐路线的话，这里补画
+        this.onRouteIdsChanged();
       });
     } catch (error) {
       hilog.warn(DOMAIN, TAG, 'check web map failed: %{public}s', JSON.stringify(error));
-      this.fallbackToAtlas();
+      this.fallbackToAtlas('网页地图不可用');
+    }
+  }
+
+  /** 网页地图点图钉 → 选中该点位，弹出 App 自己的底部卡片 */
+  private pickSpot(id: number): void {
+    const spot: Spot | undefined = this.spots.find((item: Spot) => item.id === id);
+    if (spot === undefined) {
+      return;
+    }
+    this.selected = spot;
+    this.loadSelectedPhotos(id);
+  }
+
+  /**
+   * 向导页更新推荐点位后，自动画出推荐路线。
+   * 注意：@Watch 可能在 aboutToAppear / 地图就绪之前触发，
+   * 所以要等 controller 与点位数据都齐备后再画，避免空指针导致页面加载失败。
+   */
+  onRouteIdsChanged(): void {
+    const raw: string = this.routeSpotIds;
+    if (raw.length === 0) {
+      if (this.routeOn) {
+        this.routeOn = false;
+        this.routeSummary = '';
+        this.clearRouteOverlay();
+        this.routeBadgeSpots = [];
+      }
+      return;
+    }
+    // 地图或点位还没准备好，等 onMapReady / load 完成后再补画
+    if (this.controller === null || this.spots.length === 0) {
+      return;
+    }
+    if (this.webMap && !this.webReady) {
+      return; // 网页就绪后 checkWebMap 会补画
+    }
+    const ids: number[] = raw.split(',').map((item: string) => Number(item));
+    const picked: Spot[] = [];
+    for (let i = 0; i < ids.length; i++) {
+      const hit: Spot | undefined = this.spots.find((item: Spot) => item.id === ids[i]);
+      if (hit !== undefined) {
+        picked.push(hit);
+      }
+    }
+    if (picked.length >= 2) {
+      this.routeOn = true;
+      this.drawRoute(picked);
     }
   }
 
@@ -215,6 +345,8 @@ export struct MapTab {
     }
     this.applyFilter();
     this.loading = false;
+    // 点位到位后补画之前挂起的路线（向导页先出结果、地图后加载的情况）
+    this.maybeDrawPendingRoute();
 
     // 增量同步：提示其他端（网页 / 其他手机）新提交的点位
     if (previousSync.length > 0) {
@@ -265,6 +397,139 @@ export struct MapTab {
     this.fitBounds();
   }
 
+  // ================= 推荐路线 =================
+
+  /** 清除地图上的路线覆盖物（折线 + 序号徽标） */
+  private clearRouteOverlay(): void {
+    if (this.webMap && this.webReady) {
+      try {
+        this.webController.runJavaScript('window.clearRoute && window.clearRoute()');
+      } catch (error) {
+        hilog.warn(DOMAIN, TAG, 'clear web route failed: %{public}s', JSON.stringify(error));
+      }
+    }
+    for (let i = 0; i < this.routeLines.length; i++) {
+      this.routeLines[i].remove();
+    }
+    this.routeLines = [];
+    for (let i = 0; i < this.routeBadges.length; i++) {
+      this.routeBadges[i].remove();
+    }
+    this.routeBadges = [];
+  }
+
+  /**
+   * 把推荐点位画成一条贴合道路的路线，并叠加序号徽标。
+   * 与网页端一致：蓝色实线 + 起终点序号，失败段保留直线兜底。
+   */
+  private async drawRoute(spots: Spot[]): Promise<void> {
+    if (this.webMap) { // 网页地图：最近邻排序后由高德 JS 画折线
+      if (!this.webReady || spots.length < 2) {
+        return;
+      }
+      this.routePlanning = true;
+      const ordered: Spot[] = orderRouteSpots(spots);
+      const list: WebRouteSpot[] = ordered.map((spot: Spot): WebRouteSpot => {
+        const item: WebRouteSpot = { lat: spot.lat, lng: spot.lng, name: spot.name };
+        return item;
+      });
+      const payload: string = JSON.stringify(list);
+      try {
+        this.webController.runJavaScript('window.renderRoute(' + payload + ')');
+      } catch (error) {
+        hilog.warn(DOMAIN, TAG, 'render web route failed: %{public}s', JSON.stringify(error));
+      }
+      this.routeSummary = `${ordered.length} 站 · 网页路线`;
+      this.routePlanning = false;
+      return;
+    }
+    const controller: map.MapComponentController | null = this.controller;
+    if (controller === null || !this.nativeMap || spots.length < 2) {
+      return;
+    }
+    this.routePlanning = true;
+    this.clearRouteOverlay();
+    const plan: RoutePlan = await planRoute(spots);
+    // 规划期间用户可能切走或关闭路线
+    if (!this.routeOn) {
+      this.routePlanning = false;
+      return;
+    }
+    const lineColor: number = 0xFF2F80ED;
+    for (let i = 0; i < plan.segments.length; i++) {
+      const seg: RouteSegment = plan.segments[i];
+      if (seg.points.length < 2) {
+        continue;
+      }
+      const options: mapCommon.MapPolylineOptions = {
+        points: seg.points,
+        color: lineColor,
+        width: 8,
+        visible: true,
+        clickable: false,
+        jointType: mapCommon.JointType.DEFAULT
+      };
+      const line: map.MapPolyline = await controller.addPolyline(options);
+      this.routeLines.push(line);
+    }
+    // 序号徽标：起点到终点的游览顺序
+    for (let i = 0; i < plan.ordered.length; i++) {
+      const spot: Spot = plan.ordered[i];
+      const badge: map.Marker = await controller.addMarker({
+        position: { latitude: spot.lat, longitude: spot.lng },
+        title: `${i + 1}. ${spot.name}`,
+        icon: $r('app.media.pin_scenic'),
+        clickable: true,
+        visible: true
+      });
+      this.routeBadges.push(badge);
+      this.routeBadgeSpots.push(spot);
+    }
+    this.routeSummary = plan.hasStraight
+      ? `${plan.ordered.length} 站 · 部分路段为直线`
+      : `${plan.ordered.length} 站 · 已贴合道路`;
+    this.routePlanning = false;
+    // 视野收到整条路线
+    this.focusRoute(plan.ordered);
+  }
+
+  /** 相机移动到刚好覆盖整条推荐路线 */
+  private focusRoute(ordered: Spot[]): void {
+    const controller: map.MapComponentController | null = this.controller;
+    if (controller === null || ordered.length === 0) {
+      return;
+    }
+    let minLat: number = ordered[0].lat;
+    let maxLat: number = ordered[0].lat;
+    let minLng: number = ordered[0].lng;
+    let maxLng: number = ordered[0].lng;
+    for (let i = 1; i < ordered.length; i++) {
+      minLat = Math.min(minLat, ordered[i].lat);
+      maxLat = Math.max(maxLat, ordered[i].lat);
+      minLng = Math.min(minLng, ordered[i].lng);
+      maxLng = Math.max(maxLng, ordered[i].lng);
+    }
+    if (maxLat - minLat < 0.0005 && maxLng - minLng < 0.0005) {
+      controller.animateCamera(map.newLatLng({ latitude: minLat, longitude: minLng }, 15), 600);
+      return;
+    }
+    const bounds: mapCommon.LatLngBounds = {
+      southwest: { latitude: minLat, longitude: minLng },
+      northeast: { latitude: maxLat, longitude: maxLng }
+    };
+    controller.animateCamera(map.newLatLngBounds(bounds, 80), 600);
+  }
+
+  /** 退出路线模式，恢复普通图钉视图 */
+  private async exitRoute(): Promise<void> {
+    this.routeOn = false;
+    this.routeSummary = '';
+    this.clearRouteOverlay();
+    this.routeBadgeSpots = [];
+    AppStorage.setOrCreate('routeSpotIds', '');
+    await this.syncMarkers();
+  }
+
   /** 把相机移动到刚好覆盖全部点位的范围 */
   private fitBounds(): void {
     const realController: map.MapComponentController | null = this.controller;
@@ -302,16 +567,6 @@ export struct MapTab {
         return;
       }
     }
-  }
-
-  /** 网页地图点图钉 → 选中该点位，弹出 App 自己的底部卡片 */
-  private pickSpot(id: number): void {
-    const spot: Spot | undefined = this.spots.find((item: Spot) => item.id === id);
-    if (spot === undefined) {
-      return;
-    }
-    this.selected = spot;
-    this.loadSelectedPhotos(id);
   }
 
   /** 点击图钉后拉取该点位的社区照片，与网页端地图弹窗的照片墙对齐 */
@@ -361,8 +616,9 @@ export struct MapTab {
           }
           .padding({ left: 12, right: 12, top: 7, bottom: 7 })
           .borderRadius(18)
-          .backgroundColor(this.category === item.key ? item.color : '#FFFDF8')
-          .border({ width: 1, color: this.category === item.key ? item.color : '#DCE1D9' })
+          .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
+          .border({ width: 1, color: this.category === item.key ? item.color : GlassTheme.BORDER })
           .onClick(() => {
             this.category = item.key;
             this.applyFilter();
@@ -383,10 +639,10 @@ export struct MapTab {
         .fontSize(18)
         .width(42)
         .height(42)
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE)
         .fontColor('#2F6D5A')
         .borderRadius(21)
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
         .enabled(!this.locating)
         .onClick(() => {
           this.locateMe();
@@ -395,14 +651,17 @@ export struct MapTab {
         .fontSize(13)
         .width(42)
         .height(42)
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE)
         .fontColor('#192B2A')
         .borderRadius(21)
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
         .onClick(() => {
           if (this.nativeMap) { // 图 → 网
+            this.clearFallbackTimer();
             this.nativeMap = false;
+            this.controller = null;
             this.webMap = true;
+            this.webReady = false;
             PreferenceUtil.putString('map_mode', 'web');
           } else if (this.webMap) { // 网 → 示
             this.webMap = false;
@@ -411,6 +670,8 @@ export struct MapTab {
             this.nativeMap = true;
             this.webMap = false;
             this.mapReady = false;
+            this.mapLoaded = false;
+            this.startFallbackTimer();
             PreferenceUtil.putString('map_mode', 'native');
           }
         })
@@ -423,6 +684,28 @@ export struct MapTab {
         .borderRadius(21)
         .onClick(() => {
           this.load();
+        })
+      // 路线开关：把当前筛选结果串成一条推荐路线
+      Button('线')
+        .fontSize(14)
+        .width(42)
+        .height(42)
+        .backgroundColor(this.routeOn ? '#2F80ED' : GlassTheme.SURFACE)
+        .fontColor(this.routeOn ? '#FFFFFF' : '#2F80ED')
+        .borderRadius(21)
+        .border({ width: 1, color: GlassTheme.BORDER })
+        .onClick(() => {
+          if (this.routeOn) {
+            this.exitRoute();
+            return;
+          }
+          if (this.shown.length < 2) {
+            toast(this.getUIContext(), '点位不足以生成路线');
+            return;
+          }
+          // 最多取 8 个点位，避免一次规划请求过多
+          this.routeOn = true;
+          this.drawRoute(this.shown.slice(0, 8));
         })
     }
   }
@@ -510,7 +793,8 @@ export struct MapTab {
           .fontSize(14)
           .height(36)
           .layoutWeight(1)
-          .backgroundColor('#FFFDF8')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .fontColor('#2F6D5A')
           .border({ width: 1, color: '#2F6D5A' })
           .onClick(() => {
@@ -521,9 +805,11 @@ export struct MapTab {
     }
     .width('100%')
     .padding(14)
-    .backgroundColor('#FFFDF8')
+    .backgroundColor(GlassTheme.SURFACE_STRONG)
+    .backgroundBlurStyle(BlurStyle.Thick)
     .borderRadius(16)
-    .shadow({ radius: 18, color: '#1E36301F', offsetY: 6 })
+    .border({ width: 1, color: GlassTheme.BORDER })
+    .shadow({ radius: 18, color: GlassTheme.SHADOW, offsetY: 6 })
   }
 
   build() {
@@ -608,6 +894,32 @@ export struct MapTab {
             .borderRadius(10)
         }
 
+        if (this.routeOn) {
+          Row({ space: 8 }) {
+            Text('推荐路线')
+              .fontSize(12)
+              .fontColor('#FFFFFF')
+              .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+              .backgroundColor('#2F80ED')
+              .borderRadius(8)
+            Text(this.routePlanning ? '正在规划路线…' : this.routeSummary)
+              .fontSize(12)
+              .fontColor('#1B4A8A')
+              .layoutWeight(1)
+            Text('退出')
+              .fontSize(12)
+              .fontColor('#2F80ED')
+              .fontWeight(FontWeight.Medium)
+              .onClick(() => {
+                this.exitRoute();
+              })
+          }
+          .width('100%')
+          .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+          .backgroundColor('#E8F1FC')
+          .borderRadius(10)
+        }
+
         Row({ space: 8 }) {
           Text(this.loading ? '正在加载点位…' : `共 ${this.shown.length} 个点位 · 点击图钉查看`)
             .fontSize(12)
@@ -645,6 +957,6 @@ export struct MapTab {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
+    .backgroundColor(Color.Transparent)
   }
 }

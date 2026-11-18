@@ -13,6 +13,7 @@ import { PickedImage, pickOneImage } from '../common/utils/ImageUtil';
 import { Session } from '../common/utils/Session';
 import { Spot } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
+import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 
 @Entry
 @Component
@@ -86,7 +87,10 @@ struct EditSpotPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      GlassBackdrop()
+
+      Column() {
       // ---------------- 顶栏 ----------------
       Row({ space: 10 }) {
         Text('‹')
@@ -106,6 +110,9 @@ struct EditSpotPage {
       }
       .width('100%')
       .padding({ left: 12, right: 14, top: 10, bottom: 10 })
+      .backgroundColor(GlassTheme.SURFACE)
+      .backgroundBlurStyle(BlurStyle.Thin)
+      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
         Column({ space: 14 }) {
@@ -129,8 +136,10 @@ struct EditSpotPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(14)
-          .backgroundColor('#F4F3ED')
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundBlurStyle(BlurStyle.Thin)
           .borderRadius(12)
+          .border({ width: 1, color: GlassTheme.BORDER_SOFT })
 
           // ---------------- 分类 ----------------
           Column({ space: 8 }) {
@@ -140,7 +149,8 @@ struct EditSpotPage {
                 Text(`${item.icon} ${item.label}`)
                   .fontSize(12)
                   .fontColor(this.category === item.key ? '#FFFFFF' : '#4A5A54')
-                  .backgroundColor(this.category === item.key ? item.color : '#F4F3ED')
+                  .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
+                  .backgroundBlurStyle(BlurStyle.Thin)
                   .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                   .borderRadius(16)
                   .margin({ right: 8, bottom: 8 })
@@ -173,7 +183,8 @@ struct EditSpotPage {
             Button(this.spot.imageUrl.length > 0 || this.newImageUri.length > 0 ? '更换配图' : '上传配图')
               .fontSize(13)
               .height(38)
-              .backgroundColor('#FFFDF8')
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundBlurStyle(BlurStyle.Thin)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {
@@ -213,8 +224,11 @@ struct EditSpotPage {
       .width('100%')
       .scrollBar(BarState.Off)
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(Color.Transparent)
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F4F3ED')
   }
 }
