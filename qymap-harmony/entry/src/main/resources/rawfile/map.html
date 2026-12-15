@@ -58,8 +58,19 @@
     });
   }
 
+  function notifyError(msg) {
+    var el = document.getElementById('err');
+    if (msg) {
+      el.innerHTML = msg + '<br>请检查手机网络；若仍失败，请在高德控制台把本应用加入这个 Key 的域名白名单';
+    }
+    el.style.display = 'flex';
+    if (window.qyBridge && typeof qyBridge.onMapError === 'function') {
+      try { qyBridge.onMapError(msg || '网页地图不可用'); } catch (e) { /* 忽略 */ }
+    }
+  }
+
   if (!window.AMap) {
-    document.getElementById('err').style.display = 'flex';
+    notifyError('网页地图加载失败');
     return;
   }
 
@@ -67,6 +78,7 @@
     zoom: 12,
     center: [113.056, 23.6818],
     viewMode: '2D',
+    useNativeMap: true,
     resizeEnable: true,
     animateEnable: false,
     jogEnable: false
@@ -79,11 +91,9 @@
   map.on('complete', function () { tilesReady = true; });
   setTimeout(function () {
     if (!tilesReady) {
-      var el = document.getElementById('err');
-      el.innerHTML = '底图加载超时<br>请检查手机网络；若仍失败，请在高德控制台把本应用加入这个 Key 的域名白名单';
-      el.style.display = 'flex';
+      notifyError('底图加载超时');
     }
-  }, 6000);
+  }, 20000);
 
   function cardHTML(s) {
     var color = COLORS[s.category] || '#2F6D5A';

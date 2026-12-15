@@ -19,7 +19,7 @@ import { openExternalUrl } from '../common/utils/AbilityUtil';
 import { locateOnce } from '../common/utils/LocationUtil';
 import { Session } from '../common/utils/Session';
 import { PickedImage, pickOneImage } from '../common/utils/ImageUtil';
-import { LikeResult, PrivateMap, Spot, SpotPhoto } from '../model/SpotModels';
+import { LikeResult, PrivateMap, ReviewListResult, ReviewStats, Spot, SpotPhoto, SpotReview } from '../model/SpotModels';
 import { CommunityApi } from '../service/CommunityApi';
 import { GlassBackdrop, GlassTheme } from '../common/theme/GlassTheme';
 import { CommunityAtlas } from '../view/CommunityAtlas';
@@ -37,10 +37,81 @@ struct SpotDetailPage {
   @State distanceLoading: boolean = false;
   @State photos: SpotPhoto[] = [];
   @State photoBusy: boolean = false;
+  @State reviews: SpotReview[] = [];
+  @State reviewStats: ReviewStats = new ReviewStats();
+  @State reviewRating: number = 5;
+  @State reviewContent: string = '';
+  @State reviewAnonymous: boolean = false;
+  @State reviewBusy: boolean = false;
+  @State myReviewId: number = 0;
 
   aboutToAppear(): void {
     this.spot = readSpotParam(this.getUIContext());
     this.loadPhotos();
+    this.loadReviews();
+  }
+
+  private async loadReviews(): Promise<void> {
+    try {
+      const result: ReviewListResult = await CommunityApi.listSpotReviews(this.spot.id);
+      this.reviews = result.reviews;
+      this.reviewStats = result.stats;
+      const mine: SpotReview | undefined = result.reviews.find((r: SpotReview) => r.isMine);
+      if (mine !== undefined) {
+        this.myReviewId = mine.id;
+        this.reviewRating = mine.rating;
+        this.reviewContent = mine.content;
+        this.reviewAnonymous = mine.anonymous;
+      } else {
+        this.myReviewId = 0;
+      }
+    } catch {
+      // 点评加载失败不阻塞详情展示
+    }
+  }
+
+  private async submitReview(): Promise<void> {
+    if (this.reviewBusy) {
+      return;
+    }
+    if (!Session.isLoggedIn()) {
+      toast(this.getUIContext(), '请先登录后再发表点评');
+      openLogin(this.getUIContext());
+      return;
+    }
+    const text: string = this.reviewContent.trim();
+    if (text.length < 2) {
+      toast(this.getUIContext(), '点评内容至少 2 个字');
+      return;
+    }
+    this.reviewBusy = true;
+    try {
+      await CommunityApi.upsertSpotReview(this.spot.id, this.reviewRating, text, this.reviewAnonymous);
+      toast(this.getUIContext(), this.myReviewId > 0 ? '点评已修改' : '点评已发表');
+      await this.loadReviews();
+    } catch (err) {
+      toast(this.getUIContext(), describeError(err));
+    }
+    this.reviewBusy = false;
+  }
+
+  private async removeMyReview(reviewId: number): Promise<void> {
+    if (this.reviewBusy) {
+      return;
+    }
+    this.reviewBusy = true;
+    try {
+      await CommunityApi.deleteReview(reviewId);
+      this.myReviewId = 0;
+      this.reviewRating = 5;
+      this.reviewContent = '';
+      this.reviewAnonymous = false;
+      toast(this.getUIContext(), '点评已删除');
+      await this.loadReviews();
+    } catch (err) {
+      toast(this.getUIContext(), describeError(err));
+    }
+    this.reviewBusy = false;
   }
 
   private async loadPhotos(): Promise<void> {
@@ -219,8 +290,8 @@ struct SpotDetailPage {
       }
       .width('100%')
       .padding({ left: 8, right: 12, top: 10, bottom: 10 })
-      .backgroundColor(GlassTheme.SURFACE)
-      .backgroundBlurStyle(BlurStyle.Thin)
+      .backgroundColor(GlassTheme.SURFACE_STRONG)
+      .backgroundEffect(GlassTheme.BAR_EFFECT)
       .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
@@ -250,44 +321,45 @@ struct SpotDetailPage {
             .width('100%')
 
             if (this.photos.length > 0) {
-              Scroll() {
-                Row({ space: 10 }) {
-                  ForEach(this.photos, (photo: SpotPhoto) => {
-                    Column({ space: 4 }) {
-                      Stack({ alignContent: Alignment.TopEnd }) {
-                        Image(photo.url)
-                          .width(132)
-                          .height(100)
-                          .borderRadius(10)
-                          .objectFit(ImageFit.Cover)
-                          .alt($r('app.media.startIcon'))
-                        if (Session.isLoggedIn() && photo.userId === Session.getUserId()) {
-                          Text('×')
-                            .fontSize(14)
-                            .fontColor('#FFFFFF')
-                            .width(20)
-                            .height(20)
-                            .textAlign(TextAlign.Center)
-                            .backgroundColor('rgba(25,43,42,0.72)')
-                            .borderRadius(10)
-                            .margin({ top: 4, right: 4 })
-                            .onClick(() => {
-                              this.removePhoto(photo);
-                            })
-                        }
+              Swiper() {
+                ForEach(this.photos, (photo: SpotPhoto) => {
+                  Column({ space: 4 }) {
+                    Stack({ alignContent: Alignment.TopEnd }) {
+                      Image(photo.url)
+                        .width('100%')
+                        .height(180)
+                        .borderRadius(12)
+                        .objectFit(ImageFit.Cover)
+                        .alt($r('app.media.startIcon'))
+                      if (Session.isLoggedIn() && photo.userId === Session.getUserId()) {
+                        Text('×')
+                          .fontSize(14)
+                          .fontColor('#FFFFFF')
+                          .width(24)
+                          .height(24)
+                          .textAlign(TextAlign.Center)
+                          .backgroundColor('rgba(25,43,42,0.72)')
+                          .borderRadius(12)
+                          .margin({ top: 6, right: 6 })
+                          .onClick(() => {
+                            this.removePhoto(photo);
+                          })
                       }
-                      Text(photo.username.length > 0 ? `@${photo.username}` : '社区成员')
-                        .fontSize(10)
-                        .fontColor('#9AA6A0')
-                        .maxLines(1)
                     }
-                    .alignItems(HorizontalAlign.Start)
-                  }, (photo: SpotPhoto) => `${photo.id}-${photo.url}`)
-                }
+                    Text(photo.username.length > 0 ? `@${photo.username}` : '社区成员')
+                      .fontSize(10)
+                      .fontColor('#9AA6A0')
+                      .maxLines(1)
+                  }
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }, (photo: SpotPhoto) => `${photo.id}-${photo.url}`)
               }
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
               .width('100%')
+              .autoPlay(this.photos.length > 1)
+              .interval(4000)
+              .indicator(this.photos.length > 1)
+              .loop(this.photos.length > 1)
             } else {
               Text('还没有人补充照片，你的实地照片对别人很有用')
                 .fontSize(12)
@@ -300,7 +372,7 @@ struct SpotDetailPage {
               .height(38)
               .width('100%')
               .backgroundColor(GlassTheme.SURFACE_SOFT)
-              .backgroundBlurStyle(BlurStyle.Thin)
+              .backgroundEffect(GlassTheme.SOFT_EFFECT)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .enabled(!this.photoBusy)
@@ -312,7 +384,7 @@ struct SpotDetailPage {
           .alignItems(HorizontalAlign.Start)
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -368,7 +440,7 @@ struct SpotDetailPage {
           .alignItems(HorizontalAlign.Start)
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -418,7 +490,7 @@ struct SpotDetailPage {
           .width('100%')
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -440,7 +512,7 @@ struct SpotDetailPage {
               .height(42)
               .layoutWeight(1)
               .backgroundColor(GlassTheme.SURFACE_SOFT)
-              .backgroundBlurStyle(BlurStyle.Thin)
+              .backgroundEffect(GlassTheme.SOFT_EFFECT)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {
@@ -451,7 +523,7 @@ struct SpotDetailPage {
               .height(42)
               .layoutWeight(1)
               .backgroundColor(GlassTheme.SURFACE_SOFT)
-              .backgroundBlurStyle(BlurStyle.Thin)
+              .backgroundEffect(GlassTheme.SOFT_EFFECT)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {
@@ -481,7 +553,7 @@ struct SpotDetailPage {
                 .width('100%')
                 .padding(10)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onClick(() => {
@@ -491,11 +563,183 @@ struct SpotDetailPage {
             }
             .width('100%')
             .padding(14)
-            .backgroundColor(GlassTheme.SURFACE_SOFT)
-            .backgroundBlurStyle(BlurStyle.Thin)
+            .backgroundColor(GlassTheme.SURFACE)
+            .backgroundEffect(GlassTheme.CARD_EFFECT)
             .borderRadius(14)
             .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           }
+
+          // ---------------- 社区点评 ----------------
+          Column({ space: 10 }) {
+            Row() {
+              Text('社区点评')
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#192B2A')
+                .layoutWeight(1)
+              if (this.reviewStats.count > 0 && this.reviewStats.hasAverage) {
+                Text(`★ ${this.reviewStats.average.toFixed(1)} · ${this.reviewStats.count} 条`)
+                  .fontSize(13)
+                  .fontColor('#D97706')
+                  .fontWeight(FontWeight.Medium)
+              } else {
+                Text('暂无评分')
+                  .fontSize(12)
+                  .fontColor('#71807A')
+              }
+            }
+            .width('100%')
+
+            // 写/改点评表单
+            if (Session.isLoggedIn()) {
+              Column({ space: 8 }) {
+                Row({ space: 6 }) {
+                  Text('评分：')
+                    .fontSize(13)
+                    .fontColor('#4A5A54')
+                  ForEach([1, 2, 3, 4, 5], (star: number) => {
+                    Text(star <= this.reviewRating ? '★' : '☆')
+                      .fontSize(22)
+                      .fontColor(star <= this.reviewRating ? '#F59E0B' : '#C4CDC8')
+                      .onClick(() => {
+                        this.reviewRating = star;
+                      })
+                  }, (star: number) => String(star))
+                }
+                .width('100%')
+
+                TextArea({ text: this.reviewContent, placeholder: '说说这家店的味道、环境、服务…（至少 2 字）' })
+                  .height(76)
+                  .fontSize(13)
+                  .backgroundColor(GlassTheme.SURFACE_SOFT)
+                  .backgroundEffect(GlassTheme.SOFT_EFFECT)
+                  .borderRadius(10)
+                  .border({ width: 1, color: GlassTheme.BORDER_SOFT })
+                  .onChange((value: string) => {
+                    this.reviewContent = value;
+                  })
+
+                Row() {
+                  Row({ space: 6 }) {
+                    Checkbox({ name: 'anon' })
+                      .select(this.reviewAnonymous)
+                      .selectedColor('#2F6D5A')
+                      .onChange((checked: boolean) => {
+                        this.reviewAnonymous = checked;
+                      })
+                    Text('匿名点评')
+                      .fontSize(12)
+                      .fontColor('#5B6B64')
+                  }
+                  .layoutWeight(1)
+
+                  Button(this.reviewBusy ? '提交中…' : (this.myReviewId > 0 ? '保存修改' : '发表点评'))
+                    .fontSize(13)
+                    .height(34)
+                    .backgroundColor('#2F6D5A')
+                    .fontColor('#FFFFFF')
+                    .enabled(!this.reviewBusy)
+                    .onClick(() => {
+                      this.submitReview();
+                    })
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .padding(12)
+              .backgroundColor(GlassTheme.SURFACE_SOFT)
+              .backgroundEffect(GlassTheme.SOFT_EFFECT)
+              .borderRadius(12)
+              .border({ width: 1, color: GlassTheme.BORDER_SOFT })
+            } else {
+              Row() {
+                Text('登录后即可发表点评（支持匿名）')
+                  .fontSize(12)
+                  .fontColor('#71807A')
+                  .layoutWeight(1)
+                Button('去登录')
+                  .fontSize(12)
+                  .height(30)
+                  .backgroundColor('#2F6D5A')
+                  .fontColor('#FFFFFF')
+                  .onClick(() => {
+                    openLogin(this.getUIContext());
+                  })
+              }
+              .width('100%')
+              .padding(10)
+              .backgroundColor('#FFFFFFAA')
+              .borderRadius(10)
+            }
+
+            // 点评列表
+            if (this.reviews.length === 0) {
+              Text('还没有点评，来抢沙发吧')
+                .fontSize(12)
+                .fontColor('#9AA6A0')
+                .width('100%')
+                .padding({ top: 4, bottom: 4 })
+            } else {
+              ForEach(this.reviews, (item: SpotReview) => {
+                Column({ space: 6 }) {
+                  Row({ space: 8 }) {
+                    Text(item.anonymous ? '匿' : item.authorName.substring(0, 1))
+                      .fontSize(12)
+                      .fontColor('#FFFFFF')
+                      .textAlign(TextAlign.Center)
+                      .width(26)
+                      .height(26)
+                      .borderRadius(13)
+                      .backgroundColor(item.anonymous ? '#9AA6A0' : '#2F6D5A')
+                    Column({ space: 2 }) {
+                      Text(item.authorName)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#192B2A')
+                      Text('★'.repeat(item.rating) + '☆'.repeat(Math.max(0, 5 - item.rating)))
+                        .fontSize(11)
+                        .fontColor('#F59E0B')
+                    }
+                    .alignItems(HorizontalAlign.Start)
+                    .layoutWeight(1)
+
+                    Text(relativeTime(item.createdAt))
+                      .fontSize(11)
+                      .fontColor('#9AA6A0')
+
+                    if (item.isMine) {
+                      Text('删除')
+                        .fontSize(11)
+                        .fontColor('#B33A3A')
+                        .padding({ left: 6, right: 2, top: 2, bottom: 2 })
+                        .onClick(() => {
+                          this.removeMyReview(item.id);
+                        })
+                    }
+                  }
+                  .width('100%')
+
+                  Text(item.content)
+                    .fontSize(13)
+                    .fontColor('#3F4F45')
+                    .width('100%')
+                    .lineHeight(19)
+                }
+                .width('100%')
+                .padding(10)
+                .backgroundColor(GlassTheme.SURFACE_SOFT)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
+                .borderRadius(10)
+                .border({ width: 1, color: GlassTheme.BORDER_SOFT })
+              }, (item: SpotReview) => `${item.id}-${item.rating}-${item.content}-${item.anonymous}`)
+            }
+          }
+          .width('100%')
+          .padding(14)
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
+          .borderRadius(14)
+          .border({ width: 1, color: GlassTheme.BORDER })
 
           // ---------------- 举报 ----------------
           if (this.showReport) {
@@ -508,7 +752,7 @@ struct SpotDetailPage {
                 .height(40)
                 .fontSize(13)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -520,7 +764,7 @@ struct SpotDetailPage {
                   .height(36)
                   .layoutWeight(1)
                   .backgroundColor(GlassTheme.SURFACE_SOFT)
-                  .backgroundBlurStyle(BlurStyle.Thin)
+                  .backgroundEffect(GlassTheme.SOFT_EFFECT)
                   .fontColor('#71807A')
                   .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                   .onClick(() => {
@@ -543,6 +787,30 @@ struct SpotDetailPage {
             .backgroundColor('#FDECEC')
             .borderRadius(14)
           } else {
+            Text('位置纠偏（用当前定位上报）')
+              .fontSize(12)
+              .fontColor('#2F6D5A')
+              .width('100%')
+              .textAlign(TextAlign.Center)
+              .padding(6)
+              .onClick(async () => {
+                if (!Session.isLoggedIn()) {
+                  toast(this.getUIContext(), '请先登录后再提交纠偏');
+                  openLogin(this.getUIContext());
+                  return;
+                }
+                const loc = await locateOnce(this.getUIContext().getHostContext() as common.UIAbilityContext);
+                if (!loc.ok) {
+                  toast(this.getUIContext(), loc.message);
+                  return;
+                }
+                try {
+                  await CommunityApi.submitCorrection(this.spot.id, loc.lat, loc.lng, '鸿蒙端现场定位纠偏');
+                  toast(this.getUIContext(), '已提交位置纠偏，等待管理员确认');
+                } catch (err) {
+                  toast(this.getUIContext(), describeError(err));
+                }
+              })
             Text('举报不实或违规内容')
               .fontSize(12)
               .fontColor('#9AA6A0')

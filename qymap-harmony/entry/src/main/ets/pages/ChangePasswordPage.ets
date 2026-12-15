@@ -85,7 +85,7 @@ struct ChangePasswordPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -104,7 +104,7 @@ struct ChangePasswordPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -116,7 +116,7 @@ struct ChangePasswordPage {
           .width('100%')
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })

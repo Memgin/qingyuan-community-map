@@ -108,10 +108,10 @@ export struct SpotCard {
     .width('100%')
     .padding(14)
     .backgroundColor(GlassTheme.SURFACE)
-    .backgroundBlurStyle(BlurStyle.Thin)
-    .borderRadius(14)
-    .border({ width: 1, color: GlassTheme.BORDER })
-    .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
+    .backgroundEffect(GlassTheme.CARD_EFFECT)
+    .borderRadius(16)
+    .border({ width: 1.5, color: GlassTheme.BORDER })
+    .shadow({ radius: 20, color: GlassTheme.SHADOW, offsetY: 6 })
     .onClick(() => {
       this.onOpen(this.spot);
     })

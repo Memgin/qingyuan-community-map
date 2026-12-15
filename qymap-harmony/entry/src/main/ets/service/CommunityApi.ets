@@ -38,7 +38,11 @@ import {
   RegeoDto,
   ReportDto,
   ReportPayload,
+  ReviewListDto,
+  ReviewListResult,
   SessionUser,
+  SpotReviewDto,
+  normalizeReview,
   Spot,
   SpotDto,
   SpotListDto,
@@ -274,13 +278,21 @@ export class CommunityApi {
    * 按约定只允许改分类与配图（imageUrl 传 null 表示保留原图），
    * 名称/地址/坐标锁定，编辑不影响审核状态。
    */
-  static async updateSpot(id: number, category: string, imageUrl: string | null): Promise<void> {
+  static async updateSpot(id: number, category: string, imageUrl: string | null,
+    name?: string, tags?: string): Promise<void> {
     const body: Record<string, string> = {};
     body['category'] = category;
     if (imageUrl !== null) {
       body['image_url'] = imageUrl;
     }
-    await httpPutJson(`${API_BASE}/spots/${id}`, JSON.stringify(body), Session.authHeaders());
+    if (name !== undefined && name.trim().length > 0) {
+      body['name'] = name.trim();
+    }
+    if (tags !== undefined) {
+      body['tags'] = tags;
+    }
+    const response = await httpPutJson(`${API_BASE}/spots/${id}`, JSON.stringify(body), Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
   }
 
   /** POST /api/push-token —— 上报鸿蒙 Push Token，用于审核结果推送 */
@@ -367,6 +379,90 @@ export class CommunityApi {
     return normalizeList(dto.data);
   }
 
+  /** DELETE /api/maps/:id/spots/:spotId —— 从私人地图移除点位 */
+  static async removeSpotFromMap(mapId: number, spotId: number): Promise<void> {
+    const response = await httpDelete(`${API_BASE}/maps/${mapId}/spots/${spotId}`, Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** DELETE /api/maps/:id —— 软删除或彻底删除私人地图 */
+  static async deleteMap(mapId: number, permanent: boolean = false): Promise<void> {
+    const suffix: string = permanent ? '?permanent=1' : '';
+    const response = await httpDelete(`${API_BASE}/maps/${mapId}${suffix}`, Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** POST /api/maps/:id/restore —— 从回收站恢复私人地图 */
+  static async restoreMap(mapId: number): Promise<void> {
+    const response = await httpPostJson(`${API_BASE}/maps/${mapId}/restore`, '{}', Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** GET /api/maps/trash —— 获取回收站私人地图 */
+  static async listTrashMaps(): Promise<PrivateMap[]> {
+    const response = await httpGet(`${API_BASE}/maps/trash`, Session.authHeaders());
+    const dto: PrivateMapListDto = parseResponse<PrivateMapListDto>(response);
+    const rows: PrivateMapDto[] = dto.data ?? [];
+    const result: PrivateMap[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const item = new PrivateMap();
+      item.id = rows[i].id ?? 0;
+      item.name = rows[i].name ?? '';
+      item.description = rows[i].description ?? '';
+      item.createdAt = rows[i].created_at ?? '';
+      result.push(item);
+    }
+    return result;
+  }
+
+  /** POST /api/maps/auto —— AI 一句话建图 */
+  static async autoCreateMap(theme: string): Promise<PrivateMap> {
+    const payload: Record<string, string> = {};
+    payload['theme'] = theme;
+    const response = await httpPostJson(`${API_BASE}/maps/auto`, JSON.stringify(payload), Session.authHeaders());
+    const dto: PrivateMapDto = parseResponse<PrivateMapDto>(response);
+    const item = new PrivateMap();
+    item.id = dto.id ?? 0;
+    item.name = dto.name ?? theme;
+    return item;
+  }
+
+  /** POST /api/maps/:id/share —— 生成只读分享令牌 */
+  static async shareMap(mapId: number): Promise<string> {
+    const response = await httpPostJson(`${API_BASE}/maps/${mapId}/share`, '{}', Session.authHeaders());
+    const dto: Record<string, Object> = parseResponse<Record<string, Object>>(response);
+    return String(dto['share_token'] ?? '');
+  }
+
+  /** DELETE /api/maps/:id/share —— 撤销只读分享 */
+  static async revokeShareMap(mapId: number): Promise<void> {
+    const response = await httpDelete(`${API_BASE}/maps/${mapId}/share`, Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** GET /api/maps/:id/collaborators —— 协作者列表 */
+  static async listCollaborators(mapId: number): Promise<Record<string, Object>[]> {
+    const response = await httpGet(`${API_BASE}/maps/${mapId}/collaborators`, Session.authHeaders());
+    const dto: Record<string, Object> = parseResponse<Record<string, Object>>(response);
+    const rows: Object | undefined = dto['data'];
+    return Array.isArray(rows) ? (rows as Record<string, Object>[]) : [];
+  }
+
+  /** POST /api/maps/:id/collaborators —— 添加协作者 */
+  static async addCollaborator(mapId: number, username: string): Promise<void> {
+    const payload: Record<string, string> = {};
+    payload['username'] = username;
+    const response = await httpPostJson(`${API_BASE}/maps/${mapId}/collaborators`, JSON.stringify(payload),
+      Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** DELETE /api/maps/:id/collaborators/:userId —— 移除协作者 */
+  static async removeCollaborator(mapId: number, userId: number): Promise<void> {
+    const response = await httpDelete(`${API_BASE}/maps/${mapId}/collaborators/${userId}`, Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
   /* ------------------------ 高德地址检索代理 ------------------------ */
 
   /**
@@ -411,12 +507,60 @@ export class CommunityApi {
   static async recommend(prompt: string, center: GeoPoint): Promise<RecommendResult> {
     const payload: RecommendPayload = { prompt: prompt, center: center };
     const response = await httpPostJson(`${API_BASE}/recommend`, JSON.stringify(payload),
-      Session.baseHeaders());
+      Session.authHeaders());
     const dto: RecommendDto = parseResponse<RecommendDto>(response);
     const result = new RecommendResult();
     result.recommendation = dto.recommendation ?? '';
     result.spotIds = dto.spotIds ?? [];
     result.model = dto.model ?? '';
     return result;
+  }
+
+  /* --------------------------- 社区点评 --------------------------- */
+
+  /** GET /api/spots/:id/reviews —— 获取点位点评列表与评分统计 */
+  static async listSpotReviews(spotId: number): Promise<ReviewListResult> {
+    const response = await httpGet(`${API_BASE}/spots/${spotId}/reviews`, Session.authHeaders());
+    const dto: ReviewListDto = parseResponse<ReviewListDto>(response);
+    const result = new ReviewListResult();
+    const rows: SpotReviewDto[] = dto.data ?? [];
+    for (let i = 0; i < rows.length; i++) {
+      result.reviews.push(normalizeReview(rows[i]));
+    }
+    const avg: number | null | undefined = dto.stats?.average;
+    if (avg !== undefined && avg !== null) {
+      result.stats.average = avg;
+      result.stats.hasAverage = true;
+    }
+    result.stats.count = dto.stats?.count ?? result.reviews.length;
+    return result;
+  }
+
+  /** POST /api/spots/:id/reviews —— 发表或修改点评（一人一店一条） */
+  static async upsertSpotReview(spotId: number, rating: number, content: string, anonymous: boolean): Promise<void> {
+    const payload: Record<string, Object> = {};
+    payload['rating'] = rating;
+    payload['content'] = content;
+    payload['anonymous'] = anonymous;
+    const response = await httpPostJson(`${API_BASE}/spots/${spotId}/reviews`, JSON.stringify(payload),
+      Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** DELETE /api/reviews/:id —— 删除自己的点评 */
+  static async deleteReview(reviewId: number): Promise<void> {
+    const response = await httpDelete(`${API_BASE}/reviews/${reviewId}`, Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
+  }
+
+  /** POST /api/spots/:id/correction —— 提交位置纠偏 */
+  static async submitCorrection(spotId: number, lat: number, lng: number, reason: string): Promise<void> {
+    const payload: Record<string, Object> = {};
+    payload['lat'] = lat;
+    payload['lng'] = lng;
+    payload['reason'] = reason;
+    const response = await httpPostJson(`${API_BASE}/spots/${spotId}/correction`, JSON.stringify(payload),
+      Session.authHeaders());
+    parseResponse<Record<string, Object>>(response);
   }
 }

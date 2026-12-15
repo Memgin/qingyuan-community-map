@@ -96,8 +96,8 @@ struct LoginPage {
       }
       .width('100%')
       .padding({ left: 8, right: 16, top: 10, bottom: 10 })
-      .backgroundColor(GlassTheme.SURFACE)
-      .backgroundBlurStyle(BlurStyle.Thin)
+      .backgroundColor(GlassTheme.SURFACE_STRONG)
+      .backgroundEffect(GlassTheme.BAR_EFFECT)
       .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
@@ -126,7 +126,7 @@ struct LoginPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -145,7 +145,7 @@ struct LoginPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -157,7 +157,7 @@ struct LoginPage {
           .width('100%')
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -217,7 +217,7 @@ struct LoginPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -235,7 +235,7 @@ struct LoginPage {
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(GlassTheme.SURFACE_SOFT)
-                .backgroundBlurStyle(BlurStyle.Thin)
+                .backgroundEffect(GlassTheme.SOFT_EFFECT)
                 .borderRadius(10)
                 .border({ width: 1, color: GlassTheme.BORDER_SOFT })
                 .onChange((value: string) => {
@@ -247,7 +247,7 @@ struct LoginPage {
           .width('100%')
           .padding(16)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(16)
           .border({ width: 1, color: GlassTheme.BORDER })
           .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -308,7 +308,7 @@ struct LoginPage {
           .alignItems(HorizontalAlign.Start)
           .padding(14)
           .backgroundColor(GlassTheme.SURFACE)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(14)
           .border({ width: 1, color: GlassTheme.BORDER })
         }

@@ -110,8 +110,8 @@ struct EditSpotPage {
       }
       .width('100%')
       .padding({ left: 12, right: 14, top: 10, bottom: 10 })
-      .backgroundColor(GlassTheme.SURFACE)
-      .backgroundBlurStyle(BlurStyle.Thin)
+      .backgroundColor(GlassTheme.SURFACE_STRONG)
+      .backgroundEffect(GlassTheme.BAR_EFFECT)
       .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
 
       Scroll() {
@@ -136,8 +136,8 @@ struct EditSpotPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(14)
-          .backgroundColor(GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundColor(GlassTheme.SURFACE)
+          .backgroundEffect(GlassTheme.CARD_EFFECT)
           .borderRadius(12)
           .border({ width: 1, color: GlassTheme.BORDER_SOFT })
 
@@ -150,7 +150,7 @@ struct EditSpotPage {
                   .fontSize(12)
                   .fontColor(this.category === item.key ? '#FFFFFF' : '#4A5A54')
                   .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
-                  .backgroundBlurStyle(BlurStyle.Thin)
+                  .backgroundBlurStyle(this.category === item.key ? BlurStyle.NONE : BlurStyle.COMPONENT_THIN, GlassTheme.CARD_BLUR_OPTIONS)
                   .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                   .borderRadius(16)
                   .margin({ right: 8, bottom: 8 })
@@ -184,7 +184,7 @@ struct EditSpotPage {
               .fontSize(13)
               .height(38)
               .backgroundColor(GlassTheme.SURFACE_SOFT)
-              .backgroundBlurStyle(BlurStyle.Thin)
+              .backgroundEffect(GlassTheme.SOFT_EFFECT)
               .fontColor('#2F6D5A')
               .border({ width: 1, color: '#2F6D5A' })
               .onClick(() => {

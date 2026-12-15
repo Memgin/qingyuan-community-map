@@ -10,6 +10,17 @@
 
 /* ------------------------------ 点位 ------------------------------ */
 
+export function resolveImageUrl(raw: string | null | undefined): string {
+  const url: string = (raw ?? '').trim();
+  if (url.length === 0) {
+    return '';
+  }
+  if (url.startsWith('/')) {
+    return `https://qymap.pages.dev${url}`;
+  }
+  return url;
+}
+
 /** 后端点位原始结构 */
 export interface SpotDto {
   id?: number;
@@ -17,6 +28,7 @@ export interface SpotDto {
   address?: string;
   category?: string;
   description?: string;
+  tags?: string;
   lat?: number;
   lng?: number;
   image_url?: string | null;
@@ -34,6 +46,7 @@ export class Spot {
   address: string = '';
   category: string = 'scenic';
   description: string = '';
+  tags: string = '';
   lat: number = 0;
   lng: number = 0;
   /** 空串代表没有配图 */
@@ -52,9 +65,10 @@ export function normalizeSpot(dto: SpotDto): Spot {
   spot.address = dto.address ?? '';
   spot.category = dto.category ?? 'scenic';
   spot.description = dto.description ?? '';
+  spot.tags = dto.tags ?? '';
   spot.lat = dto.lat ?? 0;
   spot.lng = dto.lng ?? 0;
-  spot.imageUrl = dto.image_url ?? '';
+  spot.imageUrl = resolveImageUrl(dto.image_url);
   spot.likes = dto.likes ?? 0;
   spot.createdAt = dto.created_at ?? '';
   spot.status = dto.status ?? 'approved';
@@ -252,11 +266,84 @@ export class SpotPhoto {
 export function normalizePhoto(dto: SpotPhotoDto): SpotPhoto {
   const photo = new SpotPhoto();
   photo.id = dto.id ?? 0;
-  photo.url = dto.url ?? '';
+  photo.url = resolveImageUrl(dto.url);
   photo.userId = dto.user_id ?? 0;
   photo.username = dto.username ?? '';
   photo.createdAt = dto.created_at ?? '';
   return photo;
+}
+
+/* --------------------------- 社区点评 --------------------------- */
+
+export interface ReviewAuthorDto {
+  id?: number;
+  nickname?: string;
+  avatar_url?: string;
+}
+
+export interface SpotReviewDto {
+  id?: number;
+  spot_id?: number;
+  rating?: number;
+  content?: string;
+  anonymous?: boolean;
+  mine?: boolean;
+  created_at?: string;
+  user?: ReviewAuthorDto | null;
+}
+
+export interface ReviewStatsDto {
+  average?: number | null;
+  count?: number;
+}
+
+export interface ReviewListDto {
+  data?: SpotReviewDto[];
+  stats?: ReviewStatsDto;
+  error?: string;
+}
+
+export class SpotReview {
+  id: number = 0;
+  spotId: number = 0;
+  rating: number = 5;
+  content: string = '';
+  anonymous: boolean = false;
+  isMine: boolean = false;
+  createdAt: string = '';
+  authorName: string = '匿名用户';
+  authorAvatar: string = '';
+}
+
+export class ReviewStats {
+  average: number = 0;
+  hasAverage: boolean = false;
+  count: number = 0;
+}
+
+export class ReviewListResult {
+  reviews: SpotReview[] = [];
+  stats: ReviewStats = new ReviewStats();
+}
+
+export function normalizeReview(dto: SpotReviewDto): SpotReview {
+  const review = new SpotReview();
+  review.id = dto.id ?? 0;
+  review.spotId = dto.spot_id ?? 0;
+  review.rating = dto.rating ?? 5;
+  review.content = dto.content ?? '';
+  review.anonymous = dto.anonymous === true;
+  review.isMine = dto.mine === true;
+  review.createdAt = dto.created_at ?? '';
+  if (review.anonymous) {
+    review.authorName = '匿名用户';
+    review.authorAvatar = '';
+  } else {
+    const nickname: string = dto.user?.nickname ?? '';
+    review.authorName = nickname.length > 0 ? nickname : '社区成员';
+    review.authorAvatar = dto.user?.avatar_url ?? '';
+  }
+  return review;
 }
 
 /* --------------------------- AI 推荐 --------------------------- */

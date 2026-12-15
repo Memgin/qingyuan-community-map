@@ -24,6 +24,10 @@ export struct MineTab {
   @State loading: boolean = false;
   @State errorText: string = '';
   @State newMapName: string = '';
+  @State autoMapTheme: string = '';
+  @State autoMapBusy: boolean = false;
+  @State showTrash: boolean = false;
+  @State trashMaps: PrivateMap[] = [];
 
   aboutToAppear(): void {
     this.refresh();
@@ -83,6 +87,56 @@ export struct MineTab {
       this.newMapName = '';
       this.maps = await CommunityApi.listMaps();
       toast(this.getUIContext(), `已创建「${created.name}」`);
+    } catch (err) {
+      toast(this.getUIContext(), describeError(err));
+    }
+  }
+
+  private async autoCreateMap(): Promise<void> {
+    const theme: string = this.autoMapTheme.trim();
+    if (theme.length < 2) {
+      toast(this.getUIContext(), '请输入主题（至少 2 个字）');
+      return;
+    }
+    this.autoMapBusy = true;
+    try {
+      const created: PrivateMap = await CommunityApi.autoCreateMap(theme);
+      this.autoMapTheme = '';
+      this.maps = await CommunityApi.listMaps();
+      toast(this.getUIContext(), `AI 已创建「${created.name}」`);
+    } catch (err) {
+      toast(this.getUIContext(), describeError(err));
+    }
+    this.autoMapBusy = false;
+  }
+
+  private async toggleTrash(): Promise<void> {
+    this.showTrash = !this.showTrash;
+    if (this.showTrash) {
+      try {
+        this.trashMaps = await CommunityApi.listTrashMaps();
+      } catch (err) {
+        toast(this.getUIContext(), describeError(err));
+      }
+    }
+  }
+
+  private async restoreMap(mapId: number): Promise<void> {
+    try {
+      await CommunityApi.restoreMap(mapId);
+      this.trashMaps = this.trashMaps.filter((m: PrivateMap) => m.id !== mapId);
+      this.maps = await CommunityApi.listMaps();
+      toast(this.getUIContext(), '已恢复私人地图');
+    } catch (err) {
+      toast(this.getUIContext(), describeError(err));
+    }
+  }
+
+  private async purgeMap(mapId: number): Promise<void> {
+    try {
+      await CommunityApi.deleteMap(mapId, true);
+      this.trashMaps = this.trashMaps.filter((m: PrivateMap) => m.id !== mapId);
+      toast(this.getUIContext(), '已彻底删除');
     } catch (err) {
       toast(this.getUIContext(), describeError(err));
     }
@@ -154,7 +208,7 @@ export struct MineTab {
     .width('100%')
     .padding(18)
     .backgroundColor(GlassTheme.SURFACE)
-    .backgroundBlurStyle(BlurStyle.Thin)
+    .backgroundEffect(GlassTheme.CARD_EFFECT)
     .borderRadius(16)
     .border({ width: 1, color: GlassTheme.BORDER })
     .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -252,7 +306,7 @@ export struct MineTab {
     .width('100%')
     .padding(18)
     .backgroundColor(GlassTheme.SURFACE)
-    .backgroundBlurStyle(BlurStyle.Thin)
+    .backgroundEffect(GlassTheme.CARD_EFFECT)
     .borderRadius(16)
     .border({ width: 1, color: GlassTheme.BORDER })
     .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -261,18 +315,87 @@ export struct MineTab {
   @Builder
   privateMaps() {
     Column({ space: 10 }) {
-      Text('私人地图')
-        .fontSize(15)
-        .fontWeight(FontWeight.Medium)
-        .fontColor('#192B2A')
+      Row() {
+        Text('私人地图')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#192B2A')
+          .layoutWeight(1)
+        Text(this.showTrash ? '收起回收站' : '回收站')
+          .fontSize(12)
+          .fontColor('#71807A')
+          .onClick(() => {
+            this.toggleTrash();
+          })
+      }
+      .width('100%')
+
+      Row({ space: 8 }) {
+        TextInput({ text: this.autoMapTheme, placeholder: 'AI 建图主题，如：北江一日游' })
+          .layoutWeight(1)
+          .height(36)
+          .fontSize(12)
+          .backgroundColor(GlassTheme.SURFACE_SOFT)
+          .backgroundEffect(GlassTheme.SOFT_EFFECT)
+          .borderRadius(10)
+          .border({ width: 1, color: GlassTheme.BORDER_SOFT })
+          .onChange((value: string) => {
+            this.autoMapTheme = value;
+          })
+        Button(this.autoMapBusy ? '生成中…' : 'AI 建图')
+          .fontSize(12)
+          .height(36)
+          .backgroundColor('#2F80ED')
+          .fontColor('#FFFFFF')
+          .enabled(!this.autoMapBusy)
+          .onClick(() => {
+            this.autoCreateMap();
+          })
+      }
+      .width('100%')
+
+      if (this.showTrash) {
+        Column({ space: 6 }) {
+          if (this.trashMaps.length === 0) {
+            Text('回收站是空的（删除的地图保留 30 天）')
+              .fontSize(12)
+              .fontColor('#9AA6A0')
+              .width('100%')
+          } else {
+            ForEach(this.trashMaps, (t: PrivateMap) => {
+              Row({ space: 8 }) {
+                Text(t.name)
+                  .fontSize(13)
+                  .fontColor('#4A5A54')
+                  .layoutWeight(1)
+                Text('恢复')
+                  .fontSize(12)
+                  .fontColor('#2F6D5A')
+                  .onClick(() => { this.restoreMap(t.id); })
+                Text('彻底删除')
+                  .fontSize(12)
+                  .fontColor('#B33A3A')
+                  .onClick(() => { this.purgeMap(t.id); })
+              }
+              .width('100%')
+              .padding(8)
+              .backgroundColor('#FFFFFFAA')
+              .borderRadius(8)
+            }, (t: PrivateMap) => `trash-${t.id}`)
+          }
+        }
         .width('100%')
+        .padding(8)
+        .backgroundColor('#F4F3ED')
+        .borderRadius(10)
+      }
       Row({ space: 8 }) {
         TextInput({ text: this.newMapName, placeholder: '例如：周末带家人去' })
           .layoutWeight(1)
           .height(38)
           .fontSize(13)
           .backgroundColor(GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.SOFT_EFFECT)
           .borderRadius(10)
           .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           .onChange((value: string) => {
@@ -317,7 +440,7 @@ export struct MineTab {
           .width('100%')
           .padding(10)
           .backgroundColor(GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.SOFT_EFFECT)
           .borderRadius(10)
           .border({ width: 1, color: GlassTheme.BORDER_SOFT })
           .onClick(() => {
@@ -329,7 +452,7 @@ export struct MineTab {
     .width('100%')
     .padding(16)
     .backgroundColor(GlassTheme.SURFACE)
-    .backgroundBlurStyle(BlurStyle.Thin)
+    .backgroundEffect(GlassTheme.CARD_EFFECT)
     .borderRadius(16)
     .border({ width: 1, color: GlassTheme.BORDER })
     .shadow({ radius: 16, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -444,9 +567,10 @@ export struct MineTab {
         .width('100%')
         .alignItems(HorizontalAlign.Start)
         .padding(16)
-        .backgroundColor('#FFFDF8')
+        .backgroundColor(GlassTheme.SURFACE)
+        .backgroundEffect(GlassTheme.CARD_EFFECT)
         .borderRadius(16)
-        .border({ width: 1, color: '#DCE1D9' })
+        .border({ width: 1, color: GlassTheme.BORDER })
       }
       .width('100%')
       .padding(16)

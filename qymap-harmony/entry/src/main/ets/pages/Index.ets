@@ -139,10 +139,10 @@ struct Index {
             .constraintSize({ maxWidth: 80 })
         }
         .padding({ left: 8, right: 10, top: 4, bottom: 4 })
-        .backgroundColor(GlassTheme.SURFACE)
-        .backgroundBlurStyle(BlurStyle.Thin)
+        .backgroundColor(GlassTheme.SURFACE_SOFT)
+        .backgroundEffect(GlassTheme.SOFT_EFFECT)
         .borderRadius(16)
-        .border({ width: 1, color: GlassTheme.BORDER })
+        .border({ width: 1.2, color: GlassTheme.BORDER })
         .onClick(() => {
           if (!this.loggedIn) {
             this.goLogin();
@@ -153,9 +153,9 @@ struct Index {
       }
       .width('100%')
       .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-      .backgroundColor(GlassTheme.SURFACE)
-      .backgroundBlurStyle(BlurStyle.Thin)
-      .border({ width: { bottom: 1 }, color: GlassTheme.BORDER_SOFT })
+      .backgroundColor(GlassTheme.SURFACE_STRONG)
+      .backgroundEffect(GlassTheme.BAR_EFFECT)
+      .border({ width: { bottom: 1.2 }, color: GlassTheme.BORDER })
 
       // ---------------- 主体 ----------------
       Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
@@ -185,7 +185,8 @@ struct Index {
       .scrollable(false)
       .animationDuration(150)
       .backgroundColor(Color.Transparent)
-      .barBackgroundColor(GlassTheme.SURFACE)
+      .barBackgroundColor(Color.Transparent)
+      .barBackgroundEffect(GlassTheme.BAR_EFFECT)
 
       .onChange((index: number) => {
         this.currentIndex = index;

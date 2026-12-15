@@ -23,6 +23,7 @@ export function spotToJson(spot: Spot): string {
     lat: spot.lat,
     lng: spot.lng,
     image_url: spot.imageUrl,
+    tags: spot.tags,
     likes: spot.likes,
     created_at: spot.createdAt,
     status: spot.status,
@@ -114,6 +115,12 @@ export function openEditSpot(ui: UIContext, spot: Spot): void {
   const params: Record<string, Object> = {};
   params[KEY_SPOT] = spotToJson(spot);
   const options: router.RouterOptions = { url: 'pages/EditSpotPage', params: params };
+  ui.getRouter().pushUrl(options);
+}
+
+/** 跳转到应急地图与求助页 */
+export function openEmergency(ui: UIContext): void {
+  const options: router.RouterOptions = { url: 'pages/EmergencyPage' };
   ui.getRouter().pushUrl(options);
 }
 

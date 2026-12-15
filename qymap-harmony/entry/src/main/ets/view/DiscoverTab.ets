@@ -112,7 +112,7 @@ export struct DiscoverTab {
           .height(40)
           .fontSize(14)
           .backgroundColor(GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.SOFT_EFFECT)
           .borderRadius(20)
           .border({ width: 1, color: GlassTheme.BORDER })
           .onChange((value: string) => {
@@ -144,7 +144,7 @@ export struct DiscoverTab {
             .padding({ left: 12, right: 12, top: 6, bottom: 6 })
             .borderRadius(16)
             .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
-            .backgroundBlurStyle(BlurStyle.Thin)
+            .backgroundBlurStyle(this.category === item.key ? BlurStyle.NONE : BlurStyle.COMPONENT_THIN, GlassTheme.CARD_BLUR_OPTIONS)
             .border({ width: 1, color: this.category === item.key ? item.color : GlassTheme.BORDER })
             .onClick(() => {
               this.category = item.key;
@@ -169,7 +169,7 @@ export struct DiscoverTab {
         .fontSize(13)
         .height(34)
         .backgroundColor(GlassTheme.SURFACE_SOFT)
-        .backgroundBlurStyle(BlurStyle.Thin)
+        .backgroundEffect(GlassTheme.SOFT_EFFECT)
         .fontColor(this.page > 1 ? '#2F6D5A' : '#B9C2BC')
         .border({ width: 1, color: GlassTheme.BORDER })
         .enabled(this.page > 1)
@@ -188,7 +188,7 @@ export struct DiscoverTab {
         .fontSize(13)
         .height(34)
         .backgroundColor(GlassTheme.SURFACE_SOFT)
-        .backgroundBlurStyle(BlurStyle.Thin)
+        .backgroundEffect(GlassTheme.SOFT_EFFECT)
         .fontColor(this.page < this.totalPages() ? '#2F6D5A' : '#B9C2BC')
         .border({ width: 1, color: GlassTheme.BORDER })
         .enabled(this.page < this.totalPages())
