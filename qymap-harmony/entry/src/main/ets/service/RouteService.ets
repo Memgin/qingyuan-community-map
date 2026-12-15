@@ -102,11 +102,11 @@ async function planSegment(from: Spot, to: Spot): Promise<mapCommon.LatLng[] | n
 /**
  * 规划整条推荐路线。
  *
- * @param spots 推荐命中的点位（顺序不重要，内部会重排）
+ * @param spots 按用户选择顺序排列的点位
  */
 export async function planRoute(spots: Spot[]): Promise<RoutePlan> {
   const plan: RoutePlan = new RoutePlan();
-  plan.ordered = orderRouteSpots(spots);
+  plan.ordered = spots.slice();
   if (plan.ordered.length < 2) {
     return plan;
   }

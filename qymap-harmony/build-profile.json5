@@ -5,13 +5,13 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "C:\\Users\\linmi\\.ohos\\config\\default_qymap-harmony_nYlIWnuzM3gHqWDyxgrJaouMFB38Bip8zrsN0s0T_DE=.cer",
+          "certpath": "C:\\Users\\欧阳浩轩\\.ohos\\config\\default_qingyuan-community-map_JA2040-dqaQkcqB_FzzME2IOyc8ORMPIfdBWa9yGg_c=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001A097ED181A7834CEF820D03770606E21D9616D3CE37A30BADCC45240A1D4C4D4192685B2C7305",
-          "profile": "C:\\Users\\linmi\\.ohos\\config\\default_qymap-harmony_nYlIWnuzM3gHqWDyxgrJaouMFB38Bip8zrsN0s0T_DE=.p7b",
+          "keyPassword": "0000001B36B063593141EF3AD57C2CB562B5F151AB94A267346C62951AEDEC312CACD219FB50D898208B87",
+          "profile": "C:\\Users\\欧阳浩轩\\.ohos\\config\\default_qingyuan-community-map_JA2040-dqaQkcqB_FzzME2IOyc8ORMPIfdBWa9yGg_c=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\linmi\\.ohos\\config\\default_qymap-harmony_nYlIWnuzM3gHqWDyxgrJaouMFB38Bip8zrsN0s0T_DE=.p12",
-          "storePassword": "0000001A448ED5C6473039D6B9F79DDF9DBE85366B8F82F04AB80A7B5A8A4DEE4C7762D983CA63FED9CD"
+          "storeFile": "C:\\Users\\欧阳浩轩\\.ohos\\config\\default_qingyuan-community-map_JA2040-dqaQkcqB_FzzME2IOyc8ORMPIfdBWa9yGg_c=.p12",
+          "storePassword": "0000001BDA785A8F11EA021CB11831785F4BD2939B9421CC873A5253A0783BCA49258199980F3B5ADAA4C5"
         }
       }
     ],
@@ -20,7 +20,7 @@
         "name": "default",
         "signingConfig": "default",
         "targetSdkVersion": "26.0.0",
-        "compatibleSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "6.1.1(24)",
         "runtimeOS": "HarmonyOS",
         "buildOption": {
           "strictMode": {

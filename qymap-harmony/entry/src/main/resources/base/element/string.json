@@ -15,6 +15,14 @@
     {
       "name": "location_reason",
       "value": "用于在地图上显示你附近的社区点位并计算推荐距离"
+    },
+    {
+      "name": "microphone_reason",
+      "value": "AI向导语音提问需要使用麦克风采集你的出行需求，识别文本仅用于本次推荐"
+    },
+    {
+      "name": "camera_reason",
+      "value": "AI向导拍照提问需要使用相机拍摄路牌、店招或风景照片，照片仅用于本次推荐"
     }
   ]
 }

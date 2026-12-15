@@ -6,6 +6,7 @@
     "pages/LoginPage",
     "pages/PrivateMapPage",
     "pages/EditSpotPage",
-    "pages/ChangePasswordPage"
+    "pages/ChangePasswordPage",
+    "pages/EmergencyPage"
   ]
 }

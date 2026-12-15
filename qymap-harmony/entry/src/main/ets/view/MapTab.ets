@@ -30,7 +30,7 @@ import {
 import { toast } from '../common/utils/CommonUtil';
 import { locateOnce } from '../common/utils/LocationUtil';
 import { openExternalUrl } from '../common/utils/AbilityUtil';
-import { openSpotDetail } from '../common/utils/NavUtil';
+import { openEmergency, openSpotDetail } from '../common/utils/NavUtil';
 import { Session } from '../common/utils/Session';
 import { PreferenceUtil } from '../common/utils/PreferenceUtil';
 import { GlassTheme } from '../common/theme/GlassTheme';
@@ -40,15 +40,20 @@ import { CommunityApi } from '../service/CommunityApi';
 import { RoutePlan, RouteSegment, orderRouteSpots, planRoute } from '../service/RouteService';
 import { CommunityAtlas } from './CommunityAtlas';
 
-/** 网页地图 → 原生的事件桥：点图钉时把点位 id 交回 ArkTS */
+/** 网页地图 → 原生的事件桥：点图钉或底图加载失败时通知 ArkTS */
 class MapBridge {
   onPick: (id: number) => void = (id: number): void => {};
+  onError: (reason: string) => void = (reason: string): void => {};
 
   openSpot(id: string): void {
     const num: number = Number(id);
     if (!Number.isNaN(num)) {
       this.onPick(num);
     }
+  }
+
+  onMapError(reason: string): void {
+    this.onError(reason);
   }
 }
 
@@ -137,6 +142,9 @@ export struct MapTab {
 
   private mapCallback: AsyncCallback<map.MapComponentController> =
     (err: BusinessError, controller: map.MapComponentController) => {
+      if (!this.nativeMap) {
+        return;
+      }
       if (err !== undefined && err !== null) {
         hilog.warn(DOMAIN, TAG, 'map init failed: %{public}s', JSON.stringify(err));
         this.fallbackToAtlas('地图初始化失败');
@@ -148,12 +156,18 @@ export struct MapTab {
       // 监听地图真正加载完成：只有收到 mapLoad 才算瓦片能正常渲染
       const events: map.MapEventManager = controller.getEventManager();
       events.on('mapLoad', () => {
+        if (!this.nativeMap) {
+          return;
+        }
         this.mapLoaded = true;
         this.clearFallbackTimer();
         hilog.info(DOMAIN, TAG, 'mapLoad fired, native map is ready');
       });
       // 授权失败 / 网络异常时 SDK 会抛 error，直接降级
       events.on('error', (error: BusinessError) => {
+        if (!this.nativeMap) {
+          return;
+        }
         hilog.warn(DOMAIN, TAG, 'map error: %{public}s', JSON.stringify(error));
         this.fallbackToAtlas('华为地图授权不可用');
       });
@@ -168,13 +182,23 @@ export struct MapTab {
 
   aboutToAppear(): void {
     this.bridge.onPick = (id: number): void => { this.pickSpot(id); };
-    // 记住上次可用的地图形态：真机原生可用就不必每次重试，模拟器直接进网页地图
-    if (PreferenceUtil.getString('map_mode', '') === 'web') {
+    this.bridge.onError = (reason: string): void => {
+      if (this.webMap) {
+        this.fallbackToAtlas(reason);
+      }
+    };
+    // 记住上次可用的地图形态：真机原生可用就不必每次重试，模拟器直接进网页地图或示意图
+    const savedMode: string = PreferenceUtil.getString('map_mode', '');
+    if (savedMode === 'web') {
+      this.nativeMap = false;
+      this.webMap = true;
+    } else if (savedMode === 'atlas') {
+      // 旧版本会把临时降级写成 atlas，启动时重试真实底图。
       this.nativeMap = false;
       this.webMap = true;
     }
     this.load();
-    if (this.nativeMap) {
+    if (this.nativeMap || this.webMap) {
       this.startFallbackTimer();
     }
   }
@@ -204,10 +228,13 @@ export struct MapTab {
     this.fallbackTimer = setTimeout(() => {
       this.fallbackTimer = -1;
       if (!this.mapLoaded && this.nativeMap) {
-        hilog.warn(DOMAIN, TAG, 'mapLoad not fired in 6s, fallback to atlas');
-        this.fallbackToAtlas('未检测到华为地图授权，已切换到社区示意图');
+        hilog.warn(DOMAIN, TAG, 'mapLoad not fired in 6s, fallback to web map');
+        this.fallbackToAtlas('未检测到华为地图授权，已切换到网页地图');
+      } else if (this.webMap && !this.webReady) {
+        hilog.warn(DOMAIN, TAG, 'web map not ready in 6s, fallback to atlas');
+        this.fallbackToAtlas('网页地图加载超时，已切换到社区示意图');
       }
-    }, 6000);
+    }, 20000);
   }
 
   private clearFallbackTimer(): void {
@@ -225,14 +252,15 @@ export struct MapTab {
       this.controller = null;
       this.webMap = true;
       this.webReady = false;
-      PreferenceUtil.putString('map_mode', 'web');
+      this.startFallbackTimer();
       toast(this.getUIContext(), '未检测到华为地图授权，已切换到网页地图');
       return;
     }
     if (this.webMap) { // 第二级：网页地图也不可用 → 社区示意图
+      this.clearFallbackTimer();
       this.webMap = false;
       this.webReady = false;
-      toast(this.getUIContext(), '网页地图不可用，已切换到社区示意图');
+      toast(this.getUIContext(), reason.length > 0 ? `${reason}，已切换到社区示意图` : '网页地图不可用，已切换到社区示意图');
     }
   }
 
@@ -270,6 +298,7 @@ export struct MapTab {
           this.fallbackToAtlas('网页地图不可用');
           return;
         }
+        this.clearFallbackTimer();
         this.webReady = true;
         this.pushSpotsToWeb();
         // 网页就绪前向导已给出推荐路线的话，这里补画
@@ -308,7 +337,10 @@ export struct MapTab {
       return;
     }
     // 地图或点位还没准备好，等 onMapReady / load 完成后再补画
-    if (this.controller === null || this.spots.length === 0) {
+    if (this.spots.length === 0) {
+      return;
+    }
+    if (this.nativeMap && this.controller === null) {
       return;
     }
     if (this.webMap && !this.webReady) {
@@ -428,7 +460,7 @@ export struct MapTab {
         return;
       }
       this.routePlanning = true;
-      const ordered: Spot[] = orderRouteSpots(spots);
+      const ordered: Spot[] = spots.slice();
       const list: WebRouteSpot[] = ordered.map((spot: Spot): WebRouteSpot => {
         const item: WebRouteSpot = { lat: spot.lat, lng: spot.lng, name: spot.name };
         return item;
@@ -616,8 +648,8 @@ export struct MapTab {
           }
           .padding({ left: 12, right: 12, top: 7, bottom: 7 })
           .borderRadius(18)
-          .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundColor(this.category === item.key ? item.color : GlassTheme.SURFACE_STRONG)
+          .backgroundBlurStyle(this.category === item.key ? BlurStyle.NONE : BlurStyle.COMPONENT_REGULAR, GlassTheme.CARD_BLUR_OPTIONS)
           .border({ width: 1, color: this.category === item.key ? item.color : GlassTheme.BORDER })
           .onClick(() => {
             this.category = item.key;
@@ -639,7 +671,8 @@ export struct MapTab {
         .fontSize(18)
         .width(42)
         .height(42)
-        .backgroundColor(GlassTheme.SURFACE)
+        .backgroundColor(GlassTheme.SURFACE_STRONG)
+        .backgroundEffect(GlassTheme.CARD_EFFECT)
         .fontColor('#2F6D5A')
         .borderRadius(21)
         .border({ width: 1, color: GlassTheme.BORDER })
@@ -651,7 +684,8 @@ export struct MapTab {
         .fontSize(13)
         .width(42)
         .height(42)
-        .backgroundColor(GlassTheme.SURFACE)
+        .backgroundColor(GlassTheme.SURFACE_STRONG)
+        .backgroundEffect(GlassTheme.CARD_EFFECT)
         .fontColor('#192B2A')
         .borderRadius(21)
         .border({ width: 1, color: GlassTheme.BORDER })
@@ -662,10 +696,13 @@ export struct MapTab {
             this.controller = null;
             this.webMap = true;
             this.webReady = false;
+            this.startFallbackTimer();
             PreferenceUtil.putString('map_mode', 'web');
           } else if (this.webMap) { // 网 → 示
+            this.clearFallbackTimer();
             this.webMap = false;
             this.webReady = false;
+            PreferenceUtil.putString('map_mode', 'atlas');
           } else { // 示 → 图
             this.nativeMap = true;
             this.webMap = false;
@@ -690,7 +727,8 @@ export struct MapTab {
         .fontSize(14)
         .width(42)
         .height(42)
-        .backgroundColor(this.routeOn ? '#2F80ED' : GlassTheme.SURFACE)
+        .backgroundColor(this.routeOn ? '#2F80ED' : GlassTheme.SURFACE_STRONG)
+        .backgroundBlurStyle(this.routeOn ? BlurStyle.NONE : BlurStyle.COMPONENT_REGULAR, GlassTheme.CARD_BLUR_OPTIONS)
         .fontColor(this.routeOn ? '#FFFFFF' : '#2F80ED')
         .borderRadius(21)
         .border({ width: 1, color: GlassTheme.BORDER })
@@ -706,6 +744,18 @@ export struct MapTab {
           // 最多取 8 个点位，避免一次规划请求过多
           this.routeOn = true;
           this.drawRoute(this.shown.slice(0, 8));
+        })
+      Button('🚨')
+        .fontSize(16)
+        .width(42)
+        .height(42)
+        .backgroundColor('#66FEF2F2')
+        .backgroundEffect(GlassTheme.CARD_EFFECT)
+        .fontColor('#DC2626')
+        .borderRadius(21)
+        .border({ width: 1, color: '#FECACA' })
+        .onClick(() => {
+          openEmergency(this.getUIContext());
         })
     }
   }
@@ -794,7 +844,7 @@ export struct MapTab {
           .height(36)
           .layoutWeight(1)
           .backgroundColor(GlassTheme.SURFACE_SOFT)
-          .backgroundBlurStyle(BlurStyle.Thin)
+          .backgroundEffect(GlassTheme.SOFT_EFFECT)
           .fontColor('#2F6D5A')
           .border({ width: 1, color: '#2F6D5A' })
           .onClick(() => {
@@ -806,7 +856,7 @@ export struct MapTab {
     .width('100%')
     .padding(14)
     .backgroundColor(GlassTheme.SURFACE_STRONG)
-    .backgroundBlurStyle(BlurStyle.Thick)
+    .backgroundEffect(GlassTheme.SHEET_EFFECT)
     .borderRadius(16)
     .border({ width: 1, color: GlassTheme.BORDER })
     .shadow({ radius: 18, color: GlassTheme.SHADOW, offsetY: 6 })
@@ -827,14 +877,20 @@ export struct MapTab {
             .javaScriptAccess(true)
             .domStorageAccess(true)
             .geolocationAccess(true)
+            .mixedMode(MixedMode.All)
             .javaScriptProxy({
               object: this.bridge,
               name: 'qyBridge',
-              methodList: ['openSpot'],
+              methodList: ['openSpot', 'onMapError'],
               controller: this.webController
             })
             .onPageEnd(() => {
               this.checkWebMap();
+            })
+            .onErrorReceive((event) => {
+              if (event && event.request.isMainFrame()) {
+                this.fallbackToAtlas('网页地图加载失败');
+              }
             })
         } else {
           CommunityAtlas({
@@ -923,10 +979,12 @@ export struct MapTab {
         Row({ space: 8 }) {
           Text(this.loading ? '正在加载点位…' : `共 ${this.shown.length} 个点位 · 点击图钉查看`)
             .fontSize(12)
-            .fontColor('#FFFFFF')
-            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-            .backgroundColor('#192B2ACC')
-            .borderRadius(10)
+            .fontColor('#192B2A')
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+            .backgroundColor(GlassTheme.SURFACE_STRONG)
+            .backgroundEffect(GlassTheme.CARD_EFFECT)
+            .borderRadius(12)
+            .border({ width: 1, color: GlassTheme.BORDER })
         }
       }
       .width('100%')
