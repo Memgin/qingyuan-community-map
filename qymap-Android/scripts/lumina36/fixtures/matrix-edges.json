@@ -1,0 +1,26 @@
+{
+  "_comment": "虚构路网夹具（fixture）：有向边，A->B 与 B->A 不对称；含跨江绕行、行人禁行、缺失边。seconds 为源数据秒数，加载时向上取整为分钟。坐标为虚构演示值，不对应真实地点。",
+  "version": "fixture-matrix-v1",
+  "mode": "drive",
+  "coordinateSystem": "GCJ-02",
+  "latLngOrder": "lat,lng",
+  "nodes": {
+    "M": { "name": "集合点（虚构）", "lat": 23.6818, "lng": 113.056 },
+    "A": { "name": "江滨拍照点（虚构）", "lat": 23.6901, "lng": 113.0612 },
+    "B": { "name": "老街咖啡（虚构）", "lat": 23.6755, "lng": 113.048 },
+    "C": { "name": "山顶步道口（虚构）", "lat": 23.6688, "lng": 113.072 }
+  },
+  "directedSeconds": {
+    "M->A": 480, "A->M": 540,
+    "M->B": 360, "B->M": 360,
+    "A->B": 601, "B->A": 840,
+    "B->C": 720, "C->B": 720,
+    "M->C": 900, "C->M": 960
+  },
+  "overrides": {
+    "A->B": { "note": "跨江桥绕行", "kind": "detour" },
+    "B->A": { "note": "单行路反向绕行", "kind": "oneway" },
+    "C->B": { "note": "行人禁行（drive 模式不可达）", "kind": "banned" }
+  },
+  "missingEdges": ["C->A", "A->C"]
+}

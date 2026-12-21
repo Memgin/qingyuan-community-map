@@ -1,0 +1,182 @@
+/* =====================================================================
+ * Lumina 同行 v3.6 —— extensions/shared/styles.css
+ * 扩展层样式：沿用现有青绿风格；窄屏纵向、长文换行、触控区 48dp、底部安全区。
+ * 状态类：加载 / 空 / 失败 / 重试 / 取消。
+ * ===================================================================== */
+
+.ext36-root {
+  --ext36-primary: #1f8a5c;
+  --ext36-primary-soft: rgba(31, 138, 92, 0.12);
+  --ext36-warn: #d9534f;
+  --ext36-card: rgba(255, 255, 255, 0.92);
+  --ext36-line: rgba(31, 138, 92, 0.25);
+  --ext36-text: #1c2b26;
+  --ext36-dim: #6b7f78;
+  font-family: inherit;
+  color: var(--ext36-text);
+}
+
+.ext36-panel {
+  background: var(--ext36-card);
+  border: 1px solid var(--ext36-line);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 10px 0;
+}
+
+.ext36-panel h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+}
+
+.ext36-panel .ext36-dim {
+  color: var(--ext36-dim);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.ext36-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--ext36-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ext36-primary);
+  font-size: 15px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.ext36-btn.primary {
+  background: linear-gradient(135deg, #3ecf8e 0%, #2fa66e 60%, #1f8a5c 100%);
+  color: #fff;
+  border: none;
+}
+
+.ext36-btn.warn { color: var(--ext36-warn); }
+.ext36-btn:disabled { opacity: 0.45; cursor: default; }
+
+.ext36-list { padding: 0; margin: 0; list-style: none; }
+.ext36-list li {
+  padding: 10px 4px;
+  border-bottom: 1px dashed var(--ext36-line);
+  line-height: 1.6;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.ext36-list li:last-child { border-bottom: none; }
+
+.ext36-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--ext36-primary-soft);
+  color: var(--ext36-primary);
+  margin-right: 6px;
+}
+.ext36-tag.warn { background: rgba(217, 83, 79, 0.12); color: var(--ext36-warn); }
+.ext36-tag.dim { background: rgba(107, 127, 120, 0.14); color: var(--ext36-dim); }
+
+/* 状态：加载 / 空 / 失败（均含重试与取消路径） */
+.ext36-state {
+  padding: 18px 10px;
+  text-align: center;
+  color: var(--ext36-dim);
+  font-size: 14px;
+  min-height: 48px;
+}
+.ext36-state.error { color: var(--ext36-warn); }
+.ext36-state .ext36-btn { margin: 8px 6px 0 6px; }
+
+.ext36-fixture-banner {
+  background: repeating-linear-gradient(45deg, #fff7e0, #fff7e0 10px, #ffefc2 10px, #ffefc2 20px);
+  border: 1px dashed #d9a300;
+  border-radius: 10px;
+  color: #8a6a00;
+  font-size: 12px;
+  padding: 6px 10px;
+  margin: 6px 0;
+}
+
+.ext36-input, .ext36-select, .ext36-textarea {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--ext36-line);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--ext36-text);
+  background: #fff;
+}
+.ext36-textarea { min-height: 96px; resize: vertical; }
+
+.ext36-footer-safe { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+/* v3.7.0 统一首页青绿毛玻璃网格与进行中行程卡片 */
+.ext37-hero {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.94), rgba(14, 165, 164, 0.88));
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 16px;
+  margin: 10px 0 12px 0;
+  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.22);
+}
+.ext37-hero-title { font-size: 17px; font-weight: 800; margin: 0 0 6px 0; }
+.ext37-hero-meta { font-size: 13px; opacity: 0.92; line-height: 1.5; margin-bottom: 10px; }
+.ext37-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ext37-hero-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ext37-hero-btn.solid { background: #ffffff; color: #0f766e; border: none; }
+
+.ext37-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.ext37-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  background: rgba(255, 255, 255, 0.88);
+  color: #134e4a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.ext37-tile-icon { font-size: 20px; margin-bottom: 4px; }
+.ext37-tile-sub { font-size: 10.5px; color: #5b726b; font-weight: 500; margin-top: 2px; }
+.ext37-watch-box {
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 22px;
+  padding: 14px;
+  border: 2px solid #334155;
+  margin-top: 8px;
+}

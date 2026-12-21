@@ -25,3 +25,23 @@ Thumbs.db
 
 # 比赛材料（本地保留，不入仓库）
 compete/
+
+# Android 工程签名私钥、本地机器配置与构建产物（严禁入库或随静态站点发布）
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+qymap-Android/local.properties
+qymap-Android/.gradle/
+qymap-Android/build/
+qymap-Android/**/build/
+qymap-Android/.idea/caches/
+qymap-Android/.idea/workspace.xml
+qymap-Android/.idea/deploymentTargetDropDown.xml
+qymap-Android/.workbuddy/
+qymap-Android/local-deliverables/
+.workbuddy/
+
+# Web 独立静态构建输出目录
+dist-web/
+

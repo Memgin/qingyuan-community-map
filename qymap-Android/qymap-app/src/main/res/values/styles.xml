@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 与 Aero 主界面同色调的启动窗口底色：避免 Activity 首帧前闪白/闪黑 -->
+  <style name="QyTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@drawable/qy_window_bg</item>
+  </style>
+</resources>
