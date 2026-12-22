@@ -8,6 +8,14 @@
 [![AI](https://img.shields.io/badge/AI-DeepSeek%20deepseek--flash-7D8BB5?style=flat-square)]()
 [![License](https://img.shields.io/badge/License-MIT-3E7A4E?style=flat-square)](LICENSE)
 
+## 多端文档导航
+
+| 平台 | 入口目录 | 文档 |
+| --- | --- | --- |
+| 🌐 网页端 + 管理后台 | 本仓库根目录 | [README.md](README.md)（本文档） |
+| 📱 HarmonyOS 客户端 | [`qymap-harmony/`](qymap-harmony/) | [qymap-harmony/README.md](qymap-harmony/README.md) |
+| 🤖 Android 客户端 | [`qymap-Android/`](qymap-Android/) | [qymap-Android/README.md](qymap-Android/README.md) |
+
 ## 界面预览
 
 ![首屏 · LOCAL/01 品牌区 + 主地图 + 热门地点](docs/screenshots/desktop-home.png)
