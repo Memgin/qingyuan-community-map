@@ -1,0 +1,30 @@
+# 签名密钥与口令配置（严禁提交）
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+
+# 本机环境与 IDE 缓存
+local.properties
+.gradle/
+build/
+**/build/
+.idea/caches/
+.idea/libraries/
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+
+# 本地会话记忆与构建交付产物目录
+.workbuddy/
+local-deliverables/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# 保留历史基线交付物（仅本地保留时注意排除私钥，不排除说明文档）
+!安装包/
+安装包/*.keystore
+安装包/*.jks

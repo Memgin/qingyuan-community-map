@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F5EE"/>
+      <stop offset="100%" stop-color="#E5EFE9"/>
+    </linearGradient>
+    <linearGradient id="rivT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B9D5CD"/>
+      <stop offset="100%" stop-color="#87AEA3"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#skyT)"/>
+  <!-- 朝阳与清远峰林 -->
+  <circle cx="204" cy="96" r="32" fill="#EBC08B" opacity=".9"/>
+  <path d="M0 290 Q95 162 195 245 T425 225 T655 182 T800 248 V320 H0 Z" fill="#BDD3CC"/>
+  <path d="M0 302 Q155 235 305 275 T620 250 T800 282 V320 H0 Z" fill="#8FB5AA"/>
+  <!-- 北江水面 -->
+  <rect y="314" width="800" height="136" fill="url(#rivT)"/>
+  <!-- 江面波纹 -->
+  <g stroke="#F6F5F0" stroke-width="3" stroke-linecap="round" opacity=".6">
+    <path d="M88 368 Q145 358 202 368 T316 368" fill="none"/>
+    <path d="M474 398 Q538 388 602 398 T730 398" fill="none"/>
+    <path d="M220 418 Q285 410 350 418" fill="none"/>
+  </g>
+  <!-- 北江公铁跨江拱桥 -->
+  <g fill="#FAF9F5" stroke="#1B5E55" stroke-width="2.5">
+    <path d="M60 338 Q160 278 260 338" fill="none" stroke="#1B5E55" stroke-width="5"/>
+    <path d="M260 338 Q400 256 540 338" fill="none" stroke="#1B5E55" stroke-width="6"/>
+    <path d="M540 338 Q640 278 740 338" fill="none" stroke="#1B5E55" stroke-width="5"/>
+  </g>
+  <!-- 桥墩 -->
+  <g fill="#1B5E55">
+    <rect x="252" y="294" width="16" height="82" rx="4"/>
+    <rect x="532" y="294" width="16" height="82" rx="4"/>
+  </g>
+  <!-- 桥面 -->
+  <rect x="0" y="286" width="800" height="16" fill="#205C54"/>
+  <rect x="0" y="282" width="800" height="5" fill="#F6F5F0"/>
+  <!-- 广清城际列车 -->
+  <g>
+    <path d="M196 282 L228 248 H640 C662 248 674 260 678 282 Z" fill="#FFFFFF" stroke="#1B5E55" stroke-width="2.5"/>
+    <!-- 列车赤陶腰线 -->
+    <path d="M206 271 H675" stroke="#C65D3B" stroke-width="5"/>
+    <!-- 车头风挡与客窗 -->
+    <path d="M224 256 L248 256 L236 266 L216 266 Z" fill="#1B5E55"/>
+    <g fill="#2A6D63">
+      <rect x="268" y="256" width="46" height="10" rx="4"/>
+      <rect x="330" y="256" width="46" height="10" rx="4"/>
+      <rect x="392" y="256" width="46" height="10" rx="4"/>
+      <rect x="454" y="256" width="46" height="10" rx="4"/>
+      <rect x="516" y="256" width="46" height="10" rx="4"/>
+      <rect x="578" y="256" width="46" height="10" rx="4"/>
+    </g>
+  </g>
+</svg>

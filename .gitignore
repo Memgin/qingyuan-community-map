@@ -23,5 +23,34 @@ Thumbs.db
 # 本地 UI 预览截图（iPhone 视口，仅供开发查看）
 预览-iPhone/
 
-# 比赛材料（本地保留，不入仓库）
+# 比赛材料与本地临时交付压缩包（本地保留，不入仓库）
 compete/
+大赛提交文档/
+附件7：*
+*.zip
+Lumina-v3.6.1-rc2-Gemini/
+wrangler.isolated.toml
+rc3-check.png
+
+# Android 工程签名私钥、本地机器配置与构建产物（严禁入库或随静态站点发布）
+*.keystore
+*.jks
+*.apk
+*.aab
+keystore.properties
+signing.properties
+qymap-Android/local.properties
+qymap-Android/.gradle/
+qymap-Android/.kotlin/
+qymap-Android/.idea/
+qymap-Android/build/
+qymap-Android/**/build/
+qymap-Android/.workbuddy/
+qymap-Android/local-deliverables/
+qymap-Android/lumina-app/
+qymap-Android/安装包/
+.workbuddy/
+
+# Web 独立静态构建输出目录
+dist-web/
+

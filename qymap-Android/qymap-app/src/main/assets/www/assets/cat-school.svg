@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F4ED"/>
+      <stop offset="100%" stop-color="#E4ECEA"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#skyC)"/>
+  <!-- 暖沙朝阳与远峰 -->
+  <circle cx="628" cy="96" r="30" fill="#D8673D" opacity=".88"/>
+  <path d="M0 302 Q130 198 250 264 T540 242 T800 278 V450 H0 Z" fill="#C4D4D6"/>
+  <path d="M0 330 Q200 284 410 308 T800 292 V450 H0 Z" fill="#95B2B3"/>
+  <!-- 校园绿地与石板大道 -->
+  <rect y="346" width="800" height="104" fill="#7D9E92"/>
+  <path d="M318 450 L368 346 H432 L482 450 Z" fill="#EFECE2"/>
+  <line x1="400" y1="354" x2="400" y2="444" stroke="#D5D0C3" stroke-width="2" stroke-dasharray="10 10"/>
+  <!-- 岭南大学书院图书馆 -->
+  <rect x="176" y="182" width="448" height="164" rx="8" fill="#FAF9F4" stroke="#223A42" stroke-width="2.5"/>
+  <!-- 居中钟楼檐亭 -->
+  <rect x="334" y="114" width="132" height="72" rx="6" fill="#FFFFFF" stroke="#223A42" stroke-width="2.5"/>
+  <path d="M318 118 L400 76 L482 118 Z" fill="#2A5463"/>
+  <circle cx="400" cy="148" r="18" fill="#F6F5F0" stroke="#223A42" stroke-width="2.5"/>
+  <path d="M400 138 V148 L408 153" fill="none" stroke="#C65D3B" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- 主屋瓦檐 -->
+  <path d="M162 186 L206 156 H594 L638 186 Z" fill="#3B6272"/>
+  <!-- 书院拱窗与廊柱 -->
+  <g fill="#D5E3E5" stroke="#223A42" stroke-width="2">
+    <path d="M210 264 V224 A18 18 0 0 1 246 224 V264 Z"/>
+    <path d="M266 264 V224 A18 18 0 0 1 302 224 V264 Z"/>
+    <path d="M498 264 V224 A18 18 0 0 1 534 224 V264 Z"/>
+    <path d="M554 264 V224 A18 18 0 0 1 590 224 V264 Z"/>
+  </g>
+  <!-- 中央拱门入口 -->
+  <path d="M352 346 V246 A48 48 0 0 1 448 246 V346 Z" fill="#1B5E55"/>
+  <path d="M366 346 V256 A34 34 0 0 1 434 256 V346 Z" fill="#EBC08B" opacity=".88"/>
+  <!-- 两侧榕树 -->
+  <g>
+    <circle cx="110" cy="284" r="44" fill="#1B5E55"/>
+    <circle cx="146" cy="304" r="28" fill="#2C7A6E"/>
+    <rect x="106" y="322" width="10" height="40" fill="#465952"/>
+  </g>
+  <g>
+    <circle cx="690" cy="284" r="44" fill="#1B5E55"/>
+    <circle cx="654" cy="304" r="28" fill="#2C7A6E"/>
+    <rect x="686" y="322" width="10" height="40" fill="#465952"/>
+  </g>
+</svg>

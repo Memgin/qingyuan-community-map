@@ -1,0 +1,3 @@
+请先执行原工程增量合并。本次只做合并、构建和回归，不推进下一轮功能整改。请完整阅读当前 Android Studio 工程下 docs/innovation/v3.6.1-gemini-merge/01-合并任务书.md 并直接执行。
+
+写入目标为 C:/Users/linmi/Desktop/map，来源为只读的 C:/Users/linmi/Desktop/map-workbuddy，共同基线为原 map 目录下的 Lumina-rc3-to-v3.6-WorkBuddy-Source.zip。先检查路径和备份，再将队友相对脱敏交接包的增量合入原工程。特别保留原 index.html 地图配置、原测试数据、签名、www 和后端已有功能。不得整目录覆盖或把后端放到 Android 子目录。使用允许访问的终端处理跨目录差异，不能访问时明确报告具体路径。不要部署或清除设备数据。最后运行合并回归，生成新 Debug APK 和 MERGE-REPORT.md，并给我实际结果、备份位置和待处理问题。结束后等待我确认下一阶段。

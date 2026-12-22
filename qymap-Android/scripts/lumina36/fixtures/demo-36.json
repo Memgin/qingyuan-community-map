@@ -1,0 +1,19 @@
+{
+  "_comment": "合成验收样例（源：02-接口与验收.md 第三节）。所有地点、费用、人数均为虚构演示数据，显著标记 fixture，生产默认不启用。",
+  "schemaVersion": 1,
+  "tripId": "demo-36",
+  "revision": 7,
+  "source": "fixture",
+  "members": [
+    { "id": "A", "text": "我想拍江景" },
+    { "id": "B", "text": "我们三个人加起来最多花九十元" },
+    { "id": "C", "text": "下午四点要走" }
+  ],
+  "timeZone": "Asia/Shanghai",
+  "startMin": 810,
+  "answer": { "memberId": "C", "field": "returnByMin", "value": 960 },
+  "expectedReturnMin": 955,
+  "delayMin": 23,
+  "expectedDelayedReturnMin": 978,
+  "groupBudgetTotalFen": 9000
+}

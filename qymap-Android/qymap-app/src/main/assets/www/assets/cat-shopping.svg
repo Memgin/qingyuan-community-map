@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F4EC"/>
+      <stop offset="100%" stop-color="#E7EFEA"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#skyS)"/>
+  <!-- 远山青岚与暖阳 -->
+  <circle cx="645" cy="96" r="34" fill="#EBC08B" opacity=".88"/>
+  <path d="M0 295 Q95 215 190 265 T410 250 T640 235 T800 265 V450 H0 Z" fill="#C9DBD5"/>
+  <path d="M0 320 Q140 265 280 295 T580 278 T800 305 V450 H0 Z" fill="#A5C3BA"/>
+  <!-- 广场地坪 -->
+  <rect y="346" width="800" height="104" fill="#EFECE2"/>
+  <line x1="0" y1="346" x2="800" y2="346" stroke="#D2CEC2" stroke-width="2"/>
+  <!-- 岭南骑楼建筑群 -->
+  <!-- 左骑楼 -->
+  <rect x="92" y="168" width="186" height="178" rx="6" fill="#FAF8F2" stroke="#1B5E55" stroke-width="2.5"/>
+  <path d="M84 168 L185 134 L286 168 Z" fill="#2A6D63"/>
+  <rect x="114" y="194" width="38" height="48" rx="19" fill="#8FB5AA" opacity=".65"/>
+  <rect x="166" y="194" width="38" height="48" rx="19" fill="#8FB5AA" opacity=".65"/>
+  <rect x="218" y="194" width="38" height="48" rx="19" fill="#8FB5AA" opacity=".65"/>
+  <!-- 骑楼拱廊 -->
+  <path d="M114 346 V282 A22 22 0 0 1 158 282 V346 Z" fill="#1B5E55"/>
+  <path d="M168 346 V282 A22 22 0 0 1 212 282 V346 Z" fill="#1B5E55"/>
+  <path d="M222 346 V282 A22 22 0 0 1 266 282 V346 Z" fill="#1B5E55"/>
+  <!-- 赤陶条纹遮阳棚 -->
+  <path d="M86 254 H284 L294 274 H76 Z" fill="#C65D3B"/>
+  <g fill="#F6F5F0" opacity=".88">
+    <polygon points="116,254 136,254 132,274 110,274"/>
+    <polygon points="160,254 180,254 180,274 158,274"/>
+    <polygon points="204,254 224,254 228,274 206,274"/>
+    <polygon points="248,254 268,254 274,274 252,274"/>
+  </g>
+  <!-- 中央主楼（岭南山花檐口） -->
+  <rect x="292" y="128" width="232" height="218" rx="6" fill="#FFFFFF" stroke="#1B5E55" stroke-width="2.5"/>
+  <path d="M286 128 Q408 82 530 128 Z" fill="#1B5E55"/>
+  <circle cx="408" cy="112" r="10" fill="#EBC08B"/>
+  <g fill="#D7E5E0" stroke="#1B5E55" stroke-width="2">
+    <rect x="322" y="158" width="44" height="58" rx="6"/>
+    <rect x="386" y="158" width="44" height="58" rx="6"/>
+    <rect x="450" y="158" width="44" height="58" rx="6"/>
+  </g>
+  <!-- 主楼底层暖光橱窗 -->
+  <rect x="318" y="252" width="180" height="94" rx="10" fill="#F9E8CE" stroke="#1B5E55" stroke-width="2.5"/>
+  <path d="M312 248 H504 L512 268 H304 Z" fill="#1B5E55"/>
+  <rect x="386" y="276" width="44" height="70" rx="22" fill="#C65D3B"/>
+  <!-- 右侧小店 -->
+  <rect x="538" y="186" width="166" height="160" rx="6" fill="#FAF8F2" stroke="#1B5E55" stroke-width="2.5"/>
+  <rect x="534" y="176" width="174" height="14" rx="4" fill="#C65D3B"/>
+  <rect x="562" y="212" width="52" height="44" rx="6" fill="#D7E5E0" stroke="#1B5E55" stroke-width="2"/>
+  <rect x="630" y="212" width="52" height="44" rx="6" fill="#D7E5E0" stroke="#1B5E55" stroke-width="2"/>
+  <path d="M566 346 V292 A26 26 0 0 1 618 292 V346 Z" fill="#2A6D63"/>
+  <path d="M634 346 V292 A26 26 0 0 1 686 292 V346 Z" fill="#2A6D63"/>
+  <!-- 街道绿植盆栽与灯柱 -->
+  <g>
+    <rect x="54" y="318" width="26" height="28" rx="5" fill="#C65D3B"/>
+    <circle cx="67" cy="296" r="24" fill="#1B5E55"/>
+    <circle cx="54" cy="306" r="14" fill="#2A7569"/>
+  </g>
+  <g>
+    <rect x="720" y="318" width="26" height="28" rx="5" fill="#C65D3B"/>
+    <circle cx="733" cy="296" r="24" fill="#1B5E55"/>
+    <circle cx="746" cy="306" r="14" fill="#2A7569"/>
+  </g>
+</svg>

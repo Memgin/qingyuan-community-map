@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lumina同行</title>
+<meta name="theme-color" content="#f6f5f0">
+<style>
+:root{--bg:#101418;--surface:#171d24;--card:#1e2630;--card2:#242e3a;--line:#2c3742;
+--primary:#5b8cff;--accent:#ffb454;--ok:#3fbf7f;--warn:#e5484d;--muted:#8b98a8;--text:#e8edf3;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"HarmonyOS Sans SC","MiSans","Noto Sans SC",sans-serif;font-size:15px;line-height:1.5}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:90px}
+.hdr{position:sticky;top:0;background:rgba(16,20,24,.95);backdrop-filter:blur(6px);z-index:10;
+padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.hdr h1{font-size:17px;font-weight:600;flex:1}
+.hdr .sub{font-size:11px;color:var(--muted)}
+.back{width:32px;height:32px;border-radius:8px;background:var(--card);border:none;color:var(--text);font-size:16px;cursor:pointer}
+.body{padding:14px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{font-size:14px;margin-bottom:8px;color:var(--text)}
+.dim{color:var(--muted);font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:12px;
+padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.warn{background:var(--warn);color:#fff}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px;width:auto}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;align-items:center;gap:8px}
+.spread{justify-content:space-between}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.pill.hot{background:rgba(91,140,255,.15);color:var(--primary);border-color:rgba(91,140,255,.4)}
+.pill.okp{background:rgba(63,191,127,.12);color:var(--ok);border-color:rgba(63,191,127,.35)}
+.pill.warnp{background:rgba(229,72,77,.12);color:var(--warn);border-color:rgba(229,72,77,.35)}
+.pill.acc{background:rgba(255,180,84,.12);color:var(--accent);border-color:rgba(255,180,84,.35)}
+textarea,input,select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+color:var(--text);padding:10px 12px;font-size:14px;font-family:inherit;outline:none}
+textarea{min-height:96px;resize:vertical}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px;gap:10px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--muted);white-space:nowrap}
+.kv .v{text-align:right}
+.routeCard{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--card);cursor:pointer}
+.routeCard.sel{border-color:var(--primary);background:rgba(91,140,255,.08)}
+.metric{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+.metric .l{color:var(--muted)}
+.chip{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12.5px;background:var(--card2);
+border:1px solid var(--line);color:var(--text);margin:0 6px 6px 0;cursor:pointer}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip.on.danger{background:var(--warn);border-color:var(--warn)}
+.tl{position:relative;padding-left:26px}
+.tl::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl .st{position:relative;padding:8px 0 14px}
+.tl .st::before{content:"";position:absolute;left:-24px;top:14px;width:12px;height:12px;border-radius:50%;
+background:var(--card2);border:2px solid var(--muted)}
+.tl .st.done::before{background:var(--ok);border-color:var(--ok)}
+.tl .st.lock::before{background:var(--accent);border-color:var(--accent)}
+.tl .st.now::before{background:var(--primary);border-color:var(--primary)}
+.tl .st .tm{font-size:12px;color:var(--muted)}
+.badge{position:fixed;right:10px;bottom:10px;z-index:99;background:rgba(229,72,77,.14);color:#ff9aa0;
+border:1px solid rgba(229,72,77,.45);font-size:10px;padding:3px 9px;border-radius:99px;pointer-events:none}
+.member{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.member h4{font-size:14px;margin-bottom:6px}
+.mini{font-size:12px;color:var(--muted)}
+.big{font-size:22px;font-weight:700}
+canvas.map{width:100%;border-radius:14px;border:1px solid var(--line);background:#141a21;display:block}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.stepper{display:flex;gap:4px;margin:0 16px 4px}
+.stepper div{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.stepper div.on{background:var(--primary)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);
+color:var(--text);padding:9px 16px;border-radius:99px;font-size:13px;z-index:100;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.diff3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.diff3 .dcol{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:56px}
+.diff3 .dcol h5{font-size:12px;margin-bottom:6px}
+.stars span{font-size:26px;cursor:pointer;color:var(--muted)}
+.stars span.on{color:var(--accent)}
+.homeCard{background:linear-gradient(135deg,#1c2836,#182130);border:1px solid var(--line);border-radius:16px;
+padding:18px;margin-bottom:12px;cursor:pointer}
+.homeCard h3{font-size:16px;margin-bottom:4px}
+
+
+/* ===== 通用补全（原先缺失的 .src/.sep/.btn.ok 等） ===== */
+.src{font-size:11px;color:var(--muted);line-height:1.6;margin-top:5px}
+.src.meet-ok{color:var(--ok)}
+.src.meet-err{color:#ff8a8f}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.btn.ok{background:linear-gradient(135deg,#3ecf8e 0%,#2fa66e 60%,#1f8a5c 100%);color:#fff;box-shadow:0 12px 26px rgba(31,138,92,.30),inset 0 1px 0 rgba(255,255,255,.45)}
+.up{color:#1f8a5c;font-weight:700}.down{color:#c0392b;font-weight:700}
+/* ===== 小地图：高德真地图（与首页同源）+ 离线画布兜底 ===== */
+.map{width:100%;height:300px;border-radius:18px;border:1px solid rgba(255,255,255,.95);background:#eaf3fe;overflow:hidden;position:relative;box-shadow:inset 0 1px 3px rgba(22,72,132,.10)}
+.map-canvas{width:100%;height:100%;display:block}
+.map-pin{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:linear-gradient(135deg,#57b3ff,#2b7bd4);border:2px solid #fff;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 6px 14px rgba(22,72,132,.38)}
+.place-detail{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 18px rgba(22,72,132,.08)}
+.place-detail .mini{margin-top:4px}
+/* ===== 私人地图 / 收藏 / 路线规划 / 出行计划 ===== */
+.seg{display:flex;gap:6px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.92);border-radius:16px;padding:4px;margin-bottom:12px;box-shadow:inset 0 1px 3px rgba(22,72,132,.08)}
+.seg button{flex:1;border:0;background:transparent;border-radius:12px;padding:9px 4px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;transition:all .15s ease}
+.seg button.on{background:linear-gradient(135deg,#57b3ff,#2b7bd4);color:#fff;box-shadow:0 6px 14px rgba(31,111,208,.28)}
+.place-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(43,123,212,.18)}
+.place-row:last-child{border-bottom:0}
+.place-info{flex:1;min-width:0}
+.place-info strong{display:block;font-size:14px}
+.place-info span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star-btn{flex:none;width:40px;height:40px;border-radius:13px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.85);color:#8ba3bf;font-size:18px;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 10px rgba(22,72,132,.10);transition:transform .15s ease,filter .15s ease}
+.star-btn:active{transform:scale(.92)}
+.star-btn.on{color:#f0a83a;background:rgba(255,242,220,.95);border-color:rgba(240,168,58,.45)}
+.order-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.76);border:1px solid rgba(255,255,255,.95);margin-bottom:8px}
+.order-idx{flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#57b3ff,#2b7bd4);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.order-name{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{flex:none;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.86);color:var(--primary);width:30px;height:30px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:grid;place-items:center;font-family:inherit;box-shadow:0 3px 8px rgba(22,72,132,.08)}
+.icon-btn:disabled{opacity:.32}
+.icon-btn.del{color:#c0392b}
+.add-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.add-row select{flex:1;min-width:0}
+.add-row .btn{flex:none;width:auto;padding:10px 14px;font-size:13px}
+.plan-card.sel{border-color:rgba(43,123,212,.55);background:linear-gradient(158deg,rgba(255,255,255,.96),rgba(214,236,255,.82))}
+.plan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.plan-actions .btn{flex:1 1 auto;width:auto;padding:9px 12px;font-size:13px;border-radius:12px}
+/* ===== 分享面板（微信 / QQ / 系统分享 / 复制） ===== */
+.share-mask{position:fixed;inset:0;background:rgba(10,24,44,.42);z-index:130;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.share-sheet{width:100%;max-width:520px;background:linear-gradient(165deg,rgba(255,255,255,.99),rgba(232,244,255,.97));border-radius:24px 24px 0 0;padding:18px 18px calc(20px + var(--qy-safe-bottom,0px));box-shadow:0 -18px 44px rgba(6,28,56,.32)}
+.share-sheet h3{font-size:16px;color:#122b48;margin-bottom:8px}
+.share-preview{font-size:12px;color:#3c5c7e;background:rgba(234,243,254,.9);border:1px solid rgba(255,255,255,.95);border-radius:14px;padding:10px 12px;white-space:pre-wrap;max-height:120px;overflow:auto;line-height:1.65}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}
+.share-opt{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.88);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#122b48;cursor:pointer;font-family:inherit;box-shadow:0 8px 18px rgba(22,72,132,.10)}
+.share-opt:active{transform:scale(.95)}
+.share-opt b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800}
+.share-opt.wx b{background:linear-gradient(135deg,#3ed36f,#1aad19)}
+.share-opt.qq b{background:linear-gradient(135deg,#4fc3ff,#12b7f5)}
+.share-opt.more b{background:linear-gradient(135deg,#7aa7ff,#2b7bd4)}
+.share-opt.copy b{background:linear-gradient(135deg,#ffc56b,#e59a3a)}
+.share-close{width:100%;margin-top:4px}
+
+/* ===== AERO-SKIN-START 与 App 主界面统一的 Aero 毛玻璃皮肤 ===== */
+:root{--bg:#e8f2fe;--surface:rgba(255,255,255,.82);--card:linear-gradient(158deg,rgba(255,255,255,.92),rgba(232,244,255,.70));--card2:rgba(232,243,255,.88);--line:rgba(255,255,255,.90);--primary:#2b7bd4;--accent:#e59a3a;--ok:#2fa66e;--warn:#d9534f;--muted:#5f7b99;--text:#122b48}
+html,body{height:100%}
+body{background:radial-gradient(130% 70% at 8% -8%,#fff 0%,rgba(219,238,255,.88) 32%,rgba(190,222,252,0) 60%),radial-gradient(85% 55% at 104% 12%,rgba(160,214,255,.92) 0%,rgba(196,228,255,0) 58%),radial-gradient(95% 60% at 50% 108%,rgba(140,190,248,.88) 0%,rgba(180,216,252,0) 62%),linear-gradient(165deg,#d9eafd 0%,#eff6ff 40%,#c9def9 100%);background-attachment:fixed;color:var(--text);padding-bottom:0}
+#app{padding-bottom:118px}
+.hdr{background:linear-gradient(160deg,rgba(255,255,255,.90),rgba(228,242,255,.70));-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border-bottom:1px solid rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(22,72,132,.10)}
+.hdr h1{color:var(--text)}
+.hdr .sub{color:var(--muted)}
+.back{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);color:var(--primary);box-shadow:0 4px 10px rgba(22,72,132,.12)}
+.card,.member,.routeCard{background:linear-gradient(158deg,rgba(255,255,255,.90),rgba(232,244,255,.68));border:1px solid rgba(255,255,255,.92);border-radius:20px;box-shadow:0 12px 28px rgba(22,72,132,.14),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.card h3{color:var(--text)}
+.routeCard.sel{border-color:rgba(43,123,212,.55);background:linear-gradient(158deg,rgba(255,255,255,.95),rgba(214,236,255,.8));box-shadow:0 14px 30px rgba(31,111,208,.22)}
+.homeCard{background:radial-gradient(120% 100% at 100% 0%,rgba(154,255,230,.30),rgba(154,255,230,0) 52%),linear-gradient(155deg,#1f9483 0%,#136a63 48%,#0a4a55 100%);border:1px solid rgba(255,255,255,.45);border-radius:24px;color:#f4f8ee;box-shadow:0 22px 44px rgba(8,66,84,.32),inset 0 1px 0 rgba(255,255,255,.5)}
+.homeCard h3{color:#fff}.homeCard .dim,.homeCard .mini,.homeCard p{color:rgba(240,248,236,.82)}
+textarea,input,select{background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.95);color:var(--text);border-radius:14px;box-shadow:inset 0 1px 3px rgba(22,72,132,.10)}
+textarea::placeholder,input::placeholder{color:#8ba3bf}
+.btn{border-radius:16px;font-size:15px}
+.btn.primary{background:linear-gradient(135deg,#57b3ff 0%,#2b7bd4 55%,#1d63bd 100%);color:#fff;box-shadow:0 12px 26px rgba(31,111,208,.34),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.ghost{background:rgba(255,255,255,.82);color:var(--text);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 14px rgba(22,72,132,.10)}
+.btn.warn{background:linear-gradient(135deg,#ff8f7d,#d9534f);box-shadow:0 10px 22px rgba(217,83,79,.3)}
+.pill{background:rgba(232,243,255,.9);color:var(--muted);border:1px solid rgba(255,255,255,.95)}
+.pill.hot{background:rgba(43,123,212,.12);color:var(--primary);border-color:rgba(43,123,212,.35)}
+.pill.okp{background:rgba(47,166,110,.12);color:#238a5a;border-color:rgba(47,166,110,.35)}
+.pill.warnp{background:rgba(217,83,79,.12);color:#c0392b;border-color:rgba(217,83,79,.35)}
+.pill.acc{background:rgba(229,154,58,.14);color:#b2711c;border-color:rgba(229,154,58,.35)}
+.chip{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);color:var(--text);border-radius:999px}
+.chip.on{background:linear-gradient(135deg,#57b3ff,#2b7bd4);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(31,111,208,.3)}
+.chip.on.danger{background:linear-gradient(135deg,#ff8f7d,#d9534f)}
+.kv{border-bottom:1px dashed rgba(43,123,212,.20)}
+.diff3 .dcol{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);border-radius:14px}
+canvas.map{background:#eaf3fe;border:1px solid rgba(255,255,255,.95);border-radius:18px;box-shadow:inset 0 1px 3px rgba(22,72,132,.10)}
+.stepper div{background:rgba(43,123,212,.14)}
+.stepper div.on{background:var(--primary)}
+.toast{background:rgba(16,40,70,.9);border:1px solid rgba(255,255,255,.2);color:#fff;box-shadow:0 12px 28px rgba(6,28,56,.35)}
+.badge{background:rgba(255,255,255,.74);color:#5f7b99;border:1px solid rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(22,72,132,.12);bottom:96px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.stars span{color:#b9cbe0}.stars span.on{color:#f0a83a}
+/* ===== AERO-SKIN-END ===== */
+
+/* ===== AERO-V2-START：页头统一（与其他 Tab 同款大标题）/ 全面屏安全区 / 顺滑按压反馈 ===== */
+body{-webkit-tap-highlight-color:transparent;background-attachment:fixed}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding-top:var(--qy-safe-top,0px);padding-bottom:calc(122px + var(--qy-safe-bottom,0px))}
+.hdr{position:static;display:flex;align-items:flex-start;gap:12px;z-index:auto;padding:calc(18px + var(--qy-safe-top,0px)) 18px 4px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;box-shadow:none}
+.hdr-tx{flex:1;min-width:0}
+.hdr h1{font-family:"Noto Serif SC","Songti SC","STSong",serif;font-size:27px;font-weight:700;line-height:1.32;letter-spacing:.01em;color:var(--text);flex:none}
+.hdr .sub{margin-top:6px;font-size:12px;line-height:1.65;color:var(--muted)}
+.hdr .back{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-top:3px;padding:0 2px 3px 0;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(222,240,255,.68));border:1px solid rgba(255,255,255,.92);color:var(--primary);font-size:23px;line-height:1;box-shadow:0 8px 18px rgba(22,72,132,.16),inset 0 1px 0 #fff;transition:transform .15s cubic-bezier(.22,.68,.32,1.18),box-shadow .15s ease,filter .15s ease}
+.hdr .back:active{transform:scale(.9);filter:brightness(.97);box-shadow:0 3px 8px rgba(22,72,132,.18),inset 0 2px 5px rgba(22,72,132,.12)}
+.body{padding:10px 18px 22px}
+.btn,.chip,.homeCard,.routeCard,.stars span,[onclick]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.chip,.homeCard,.routeCard,.stars span,[onclick]{transition:transform .15s cubic-bezier(.22,.68,.32,1.18),box-shadow .15s ease,filter .15s ease}
+.btn:active,.chip:active,.routeCard:active,.homeCard:active,.stars span:active,[onclick]:active{transform:scale(.965);filter:brightness(.97)}
+.homeCard:active{box-shadow:0 8px 18px rgba(8,66,84,.28),inset 0 2px 6px rgba(4,42,54,.22)}
+.btn.primary:active{box-shadow:0 4px 12px rgba(31,111,208,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.chip.on:active{filter:brightness(.96)}
+/* toast 定位修复：原规则同时写了 top:14px 与 bottom，fixed 元素被上下拉伸成竖长条；统一改为顶部单一定位 */
+.toast{top:calc(14px + var(--qy-safe-top,0px));bottom:auto;max-width:82vw;text-align:center;line-height:1.5}
+.badge{bottom:calc(102px + var(--qy-safe-bottom,0px))}
+input,textarea,select{outline:none}
+input:focus,textarea:focus,select:focus{border-color:rgba(43,123,212,.55);box-shadow:inset 0 1px 3px rgba(22,72,132,.10),0 0 0 3px rgba(43,123,212,.14)}
+/* ===== R3 体验优化：同行人名字可编辑 + 执行与变更区按钮留白、不粘连 ===== */
+.mem-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.mem-name{flex:1;min-width:0;font-size:14px;font-weight:700;padding:8px 11px;border-radius:11px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.86);color:var(--text)}
+.mem-name:focus{background:#fff}
+.card > .row + .row, .card > .row + .btn, .card > .btn + .row, .card > .btn + .btn { margin-top:10px; }
+.card > .row + .sep, .card > .btn + .sep { margin-top:14px; }
+.card .row { gap:10px; }
+.card .row .btn { min-height:44px; padding:11px 8px; }
+.card .row .btn.ghost { font-size:13px; white-space:nowrap; }
+.card .row .btn.primary { line-height:1.35; }
+/* ===== AERO-V2-END ===== */
+</style>
+<style id="qy-lumina-personal">
+/* ===== PERSONAL-THEME：跟随 App 个性化设置（背景 / 毛玻璃 / 磁贴款式） =====
+   由原生每次加载 / 保存主题时向 <html> 注入：
+     data-qy-style="glass|tile"  data-qy-dark="0|1"
+     --qy-lbg / --qy-lbg-layer   --qy-tile-1 / --qy-tile-2 / --qy-tile-bg / --qy-tile-alt / --qy-tile-ink
+     --qy-ink  （磁贴款式下按背景深浅计算的页面文字色） */
+html body {
+  background-color: var(--qy-lbg, #ffffff) !important;
+  background-image: var(--qy-lbg-layer, none) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+/* 毛玻璃款式：深色背景时同步切换深色玻璃与浅色文字 */
+html[data-qy-style="glass"][data-qy-dark="1"] .hdr h1 { color: #f3f8ff; }
+html[data-qy-style="glass"][data-qy-dark="1"] .hdr .sub { color: #c6d5e8; }
+html[data-qy-style="glass"][data-qy-dark="1"] .card,
+html[data-qy-style="glass"][data-qy-dark="1"] .member,
+html[data-qy-style="glass"][data-qy-dark="1"] .routeCard {
+  background: linear-gradient(158deg, rgba(30, 42, 60, .68), rgba(16, 24, 38, .52)) !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+html[data-qy-style="glass"][data-qy-dark="1"] .card h3 { color: #f3f8ff; }
+html[data-qy-style="glass"][data-qy-dark="1"] .card p,
+html[data-qy-style="glass"][data-qy-dark="1"] .card label { color: #d6e2f2; }
+html[data-qy-style="glass"][data-qy-dark="1"] .hdr .back {
+  background: linear-gradient(160deg, rgba(26, 37, 54, .6), rgba(16, 25, 40, .36)) !important;
+  border-color: rgba(255, 255, 255, .24) !important;
+  color: #9ccfff !important;
+}
+html[data-qy-style="glass"][data-qy-dark="1"] textarea,
+html[data-qy-style="glass"][data-qy-dark="1"] input,
+html[data-qy-style="glass"][data-qy-dark="1"] select {
+  background: rgba(18, 28, 44, .55) !important;
+  color: #f3f8ff !important;
+  border-color: rgba(255, 255, 255, .22) !important;
+}
+
+/* 磁贴款式（Metro / Windows 8.1 开始界面）：直角、纯色方块、无模糊 */
+html[data-qy-style="tile"] body {
+  font-family: "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: var(--qy-ink, #16202e);
+}
+html[data-qy-style="tile"] .hdr h1 {
+  font-family: "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-weight: 800;
+  color: var(--qy-ink, #16202e);
+}
+html[data-qy-style="tile"] .hdr .sub { color: var(--qy-ink, #16202e); opacity: .68; }
+html[data-qy-style="tile"] .hdr .back {
+  border-radius: 0 !important; border: 0 !important;
+  background: var(--qy-tile-bg, #0078d7) !important;
+  color: var(--qy-tile-ink, #fff) !important;
+  box-shadow: none !important;
+}
+html[data-qy-style="tile"] .card,
+html[data-qy-style="tile"] .member,
+html[data-qy-style="tile"] .routeCard,
+html[data-qy-style="tile"] .homeCard {
+  border-radius: 0 !important; border: 0 !important;
+  background: var(--qy-tile-bg, #0078d7) !important;
+  color: var(--qy-tile-ink, #fff) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-qy-style="tile"] .homeCard {
+  background: linear-gradient(135deg, var(--qy-tile-1, #0078d7), var(--qy-tile-2, #00b7c3)) !important;
+}
+html[data-qy-style="tile"] .routeCard.sel {
+  background: var(--qy-tile-alt, #0064b5) !important;
+  box-shadow: inset 0 0 0 2px var(--qy-tile-ink, #fff) !important;
+}
+html[data-qy-style="tile"] .card h3,
+html[data-qy-style="tile"] .card p,
+html[data-qy-style="tile"] .card label,
+html[data-qy-style="tile"] .card span,
+html[data-qy-style="tile"] .card div,
+html[data-qy-style="tile"] .member,
+html[data-qy-style="tile"] .member *,
+html[data-qy-style="tile"] .routeCard,
+html[data-qy-style="tile"] .routeCard * {
+  color: var(--qy-tile-ink, #fff) !important;
+}
+html[data-qy-style="tile"] .card input,
+html[data-qy-style="tile"] .card textarea,
+html[data-qy-style="tile"] .card select,
+html[data-qy-style="tile"] .member input,
+html[data-qy-style="tile"] .routeCard input {
+  background: rgba(255, 255, 255, .94) !important;
+  color: #16202c !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-qy-style="tile"] .btn {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 800;
+}
+html[data-qy-style="tile"] .btn:active { transform: translateY(2px); filter: brightness(.92); }
+html[data-qy-style="tile"] .btn.primary {
+  background: var(--qy-tile-bg, #0078d7) !important;
+  color: var(--qy-tile-ink, #fff) !important;
+}
+html[data-qy-style="tile"] .btn.ghost {
+  background: rgba(255, 255, 255, .94) !important;
+  color: #16202c !important;
+  border: 0 !important;
+}
+html[data-qy-style="tile"] .btn.warn { background: #d9534f !important; color: #fff !important; }
+html[data-qy-style="tile"] .chip {
+  border-radius: 0 !important; border: 0 !important;
+  background: rgba(255, 255, 255, .94) !important;
+  color: #16202c !important;
+  box-shadow: none !important;
+}
+html[data-qy-style="tile"] .chip.on {
+  background: var(--qy-tile-bg, #0078d7) !important;
+  color: var(--qy-tile-ink, #fff) !important;
+}
+html[data-qy-style="tile"] .chip.on.danger { background: #d9534f !important; color: #fff !important; }
+html[data-qy-style="tile"] .pill { border-radius: 0 !important; }
+html[data-qy-style="tile"] textarea,
+html[data-qy-style="tile"] input,
+html[data-qy-style="tile"] select { border-radius: 0 !important; box-shadow: none !important; }
+html[data-qy-style="tile"] .diff3 .dcol,
+html[data-qy-style="tile"] canvas.map { border-radius: 0 !important; }
+html[data-qy-style="tile"] .badge { border-radius: 0 !important; background: rgba(255, 255, 255, .94) !important; color: #16202c !important; border: 0 !important; box-shadow: none !important; }
+html[data-qy-style="tile"] .toast { border-radius: 0 !important; }
+html[data-qy-style="tile"] .stepper div { border-radius: 0 !important; }
+
+/* ===== v3.8.0「北江青岚」Lumina 基础视觉层（与主站完全统一） ===== */
+:root {
+  --bg: #f6f5f0;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card2: #efece4;
+  --line: rgba(24, 32, 30, 0.09);
+  --primary: #1b5e55;
+  --accent: #c65d3b;
+  --ok: #237a57;
+  --warn: #c0392b;
+  --muted: #727f7b;
+  --text: #18201e;
+}
+html body {
+  background-color: var(--qy-lbg, #f6f5f0) !important;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+html[data-qy-dark="1"] {
+  --bg: #101615;
+  --surface: #182120;
+  --card: #182120;
+  --card2: #202b29;
+  --line: rgba(238, 242, 240, 0.10);
+  --primary: #4fb3a4;
+  --accent: #e0815f;
+  --muted: #83918d;
+  --text: #eef2f0;
+}
+html[data-qy-dark="1"] body { background-color: var(--qy-lbg, #101615) !important; color: #eef2f0 !important; }
+.hdr { padding: calc(16px + var(--qy-safe-top, 0px)) 18px 6px !important; }
+.hdr h1 { font-family: "Noto Serif SC", "Songti SC", serif !important; font-size: 25px !important; color: var(--text) !important; }
+.hdr .sub { color: var(--muted) !important; font-size: 12.5px !important; }
+.hdr .back {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 8px rgba(24, 32, 30, 0.06) !important;
+}
+.card, .member, .routeCard, .homeCard {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(24, 32, 30, 0.05) !important;
+  color: var(--text) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.homeCard h3, .card h3 { color: var(--text) !important; }
+.homeCard .dim, .card .dim, .homeCard p { color: var(--muted) !important; }
+.homeCard#ext36HomeCard {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.homeCard.ext38-legacy-hide { display: none !important; }
+.btn.primary { background: var(--primary) !important; color: #faf9f5 !important; border: none !important; border-radius: 13px !important; box-shadow: none !important; }
+html[data-qy-dark="1"] .btn.primary { color: #0e1716 !important; }
+.btn.ghost { background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--line) !important; border-radius: 13px !important; }
+.chip { background: var(--surface) !important; border-color: var(--line) !important; color: var(--text) !important; }
+.chip.on { background: var(--primary) !important; border-color: var(--primary) !important; color: #faf9f5 !important; }
+input, textarea, select { background: var(--surface) !important; border-color: var(--line) !important; color: var(--text) !important; }
+input:focus, textarea:focus, select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 3px rgba(27, 94, 85, 0.10) !important; }
+.badge { background: rgba(24, 32, 30, 0.06) !important; color: var(--muted) !important; border-color: var(--line) !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+window._AMapSecurityConfig = { securityJsCode: "23bdb3356d33258cc84de4c5ec773e5a" };
+window.__qyEnsureLuminaAmap = function () {
+  try {
+    var raw = localStorage.getItem("qy_amap_privacy_v1");
+    var rec = raw ? JSON.parse(raw) : null;
+    if (!rec || rec.status !== "granted") return;
+    if (window.AMap || document.querySelector('script[data-qy-lumina-amap="1"]')) return;
+    var s = document.createElement("script");
+    s.src = "https://webapi.amap.com/maps?v=2.0&key=4c6efd7f9af07c52ec413992cfde2971&plugin=AMap.Driving,AMap.PlaceSearch";
+    s.async = true;
+    s.setAttribute("data-qy-lumina-amap", "1");
+    document.head.appendChild(s);
+  } catch (e) { }
+};
+window.__qyEnsureLuminaAmap();
+</script>
+<script>
+"use strict";
+/* R2 整改：原生通信桥统一转发层 —— 优先走来源受限 WebMessage 通道（QyBridgeHost），
+   仅许可来源的 frame 能拿到通道；不支持时原生降级注入旧 window.Android，本层自动跳过。
+   storeGet / getHomeSpots 读取原生注入的本地缓存 window.__qyStoreCache，保证同步返回值。 */
+(function () {
+  var OPS = ["shareText", "shareTo", "storeGet", "storeSet", "getHomeSpots", "setHomeSpots",
+    "openRouteOnMap", "openLumina", "setChromeHidden", "setMapPrivacyAccepted", "saveTheme",
+    "applyAndReload", "pageReady", "setAuthState", "onViewChange", "reloadMap"];
+  function cache() {
+    if (!window.__qyStoreCache || typeof window.__qyStoreCache !== "object") window.__qyStoreCache = {};
+    return window.__qyStoreCache;
+  }
+  function boot() {
+    if (window.__qyNativeBridgeReady) return;
+    var host = window.QyBridgeHost;
+    if (!host || typeof host.postMessage !== "function") return;
+    var api = {};
+    OPS.forEach(function (m) {
+      api[m] = function (a, b, c) {
+        try {
+          if (m === "storeSet") cache()[a == null ? "" : String(a)] = b == null ? "" : String(b);
+          var msg = { op: m, a: a == null ? "" : String(a), b: b == null ? "" : String(b) };
+          /* shareTo(pkg, title, text) 三个参数：正文放进 c 字段 */
+          if (c !== undefined && c !== null) msg.c = String(c);
+          host.postMessage(JSON.stringify(msg));
+        } catch (e) { }
+      };
+    });
+    api.storeGet = function (key) {
+      var k = key == null ? "" : String(key);
+      var c = cache();
+      if (Object.prototype.hasOwnProperty.call(c, k)) return String(c[k] == null ? "" : c[k]);
+      try { return localStorage.getItem(k) || ""; } catch (e) { return ""; }
+    };
+    api.getHomeSpots = function () {
+      var c = cache();
+      return c.home_spots ? String(c.home_spots) : "[]";
+    };
+    try { window.Android = api; window.__qyNativeBridgeReady = true; } catch (e) { }
+  }
+  boot();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+})();
+/* ============================================================
+   Lumina 同行 · 多人短途出行 · 路线规划 · 私人地图
+   多人短途出行的协商、可行方案计算、临时变更最小改动重排与版本确认。
+   地点、费用与耗时矩阵均为合成演示数据（界面已标注）。求解算法对应
+   参赛方案第 6 节：约束过滤 + 公平排序（0.40/0.30/0.20/0.10）+ 最小改动局部重排。
+   ============================================================ */
+
+/* ---------- 静态数据（合成样例） ---------- */
+var SPOTS=[
+ {id:0,name:"江滨公园（集合点）",lng:113.0560,lat:23.6950,tags:["公园"],stay:0,cost:0,meet:true,src:"集合点 · 演示"},
+ {id:1,name:"清远市博物馆",lng:113.0500,lat:23.6990,tags:["室内","文化"],stay:70,cost:0,open:[510,1020],src:"免费开放 · 公共场馆"},
+ {id:2,name:"凤城老街美食街",lng:113.0530,lat:23.7010,tags:["美食"],stay:60,cost:3000,open:[510,1020],src:"人均上界 30 元 · 合成"},
+ {id:3,name:"清远鸡美食村（午餐预约）",lng:113.0440,lat:23.6890,tags:["美食"],stay:60,cost:4500,lunch:true,src:"预约时段 12:00–13:00 · 合成"},
+ {id:4,name:"牛鱼嘴原始生态风景区",lng:113.1000,lat:23.7740,tags:["自然","摄影"],stay:100,cost:3000,open:[510,1020],src:"人均上界 30 元 · 合成"},
+ {id:5,name:"北江小三峡游船",lng:113.0280,lat:23.7350,tags:["游船","摄影"],stay:120,cost:6800,open:[600,960],src:"人均上界 68 元 · 合成"},
+ {id:6,name:"太和古洞",lng:113.0620,lat:23.7320,tags:["爬山","自然"],stay:120,cost:2500,open:[510,1020],src:"人均上界 25 元 · 合成"},
+ {id:7,name:"飞霞山",lng:113.0000,lat:23.7500,tags:["爬山","摄影"],stay:150,cost:4000,open:[510,1020],src:"人均上界 40 元 · 合成"},
+ {id:8,name:"黄腾峡生态旅游区",lng:113.0900,lat:23.7100,tags:["漂流","自然"],stay:180,cost:13800,open:[510,1020],src:"人均上界 138 元 · 合成"},
+ {id:9,name:"清远市图书馆",lng:113.0410,lat:23.6930,tags:["室内","文化"],stay:70,cost:0,open:[510,1020],src:"免费开放 · 公共场馆"}
+];
+/* 交通耗时矩阵（分钟，合成）。TOVR 为不对称校准边：晚高峰返程拥堵。 */
+var TSYM={"0|1":10,"0|2":12,"0|3":15,"0|4":55,"0|5":40,"0|6":15,"0|7":45,"0|8":25,"0|9":25,
+"1|2":8,"1|3":10,"1|4":50,"1|5":45,"1|6":12,"1|7":50,"1|8":30,"1|9":15,
+"2|3":10,"2|4":50,"2|5":42,"2|6":14,"2|7":48,"2|8":32,"2|9":18,
+"3|4":30,"3|5":45,"3|6":20,"3|7":50,"3|8":40,"3|9":20,
+"4|5":35,"4|6":55,"4|7":40,"4|8":60,"4|9":40,
+"5|6":50,"5|7":20,"5|8":55,"5|9":50,
+"6|7":55,"6|8":30,"6|9":30,
+"7|8":70,"7|9":45,"8|9":50};
+var TOVR={"9|0":45};
+var RET_BUFFER=15;
+var LUNCH_START=720,LUNCH_END=780;
+var ALL_TAGS=["室内","文化","美食","自然","摄影","游船","爬山","漂流","公园"];
+var DEMO_TEXT="这周六 4 个人，9 点出发，17 点前回集合点，人均 150 元，有人不爬山，喜欢拍照和美食";
+var REASONS=["少走路","时间更从容","替代点也想去","不想去替代点","预算更省","其他"];
+
+/* ---------- 工具 ---------- */
+function $(id){return document.getElementById(id)}
+function min2hm(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;
+ return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm}
+function hm2min(hm){var p=hm.split(":");return (+p[0])*60+(+p[1])}
+function yuan(fen){return "¥"+(fen/100).toFixed(fen%100?2:0)}
+function getT(a,b){if(a===b)return 0;
+ if(TOVR[a+"|"+b]!=null)return TOVR[a+"|"+b];
+ if(TOVR[b+"|"+a]!=null)return TOVR[b+"|"+a];
+ if(TSYM[a+"|"+b]!=null)return TSYM[a+"|"+b];
+ if(TSYM[b+"|"+a]!=null)return TSYM[b+"|"+a];return 30}
+function nextSaturday(){var d=new Date();var diff=(6-d.getDay()+7)%7;if(diff===0)diff=7;
+ d.setDate(d.getDate()+diff);
+ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;
+ document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+var shareState={title:"",text:""};
+function share(title,text){openShare(title,text)}
+function openShare(title,text){
+ shareState={title:title||"分享",text:text||""};
+ closeShare();
+ var mask=document.createElement("div");mask.id="shareMask";mask.className="share-mask";
+ mask.innerHTML='<div class="share-sheet" onclick="event.stopPropagation()">'+
+  '<h3>'+esc(shareState.title)+'</h3>'+
+  '<div class="share-preview">'+esc(shareState.text)+'</div>'+
+  '<div class="share-grid">'+
+   '<button class="share-opt wx" type="button" onclick="sharePkg(\'com.tencent.mm\')"><b>微</b>微信</button>'+
+   '<button class="share-opt qq" type="button" onclick="sharePkg(\'com.tencent.mobileqq\')"><b>Q</b>QQ</button>'+
+   '<button class="share-opt more" type="button" onclick="sharePkg(\'\')"><b>↗</b>更多应用</button>'+
+   '<button class="share-opt copy" type="button" onclick="copyShare()"><b>⧉</b>复制文本</button>'+
+  '</div>'+
+  '<button class="btn ghost share-close" type="button" onclick="closeShare()">取消</button>'+
+ '</div>';
+ mask.addEventListener("click",closeShare);
+ document.body.appendChild(mask);
+}
+function closeShare(){var m=document.getElementById("shareMask");if(m&&m.parentNode)m.parentNode.removeChild(m)}
+function copyShare(){
+ var text=shareState.text||"";
+ function done(ok){toast(ok?"已复制，去粘贴给好友吧":"复制失败，请长按文本复制")}
+ function fallback(){
+  try{var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+   document.body.appendChild(ta);ta.focus();ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+   if(ta.parentNode)ta.parentNode.removeChild(ta);done(ok)}catch(e){done(false)}}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true)},fallback);return}}catch(e){}
+ fallback();
+}
+function sharePkg(pkg){
+ var st=shareState;if(!st.text)return;
+ var A=window.Android;
+ if(A&&typeof A.shareText==="function"){
+  try{
+   if(pkg&&typeof A.shareTo==="function")A.shareTo(pkg,st.title,st.text);
+   else A.shareText(st.title,st.text);
+   closeShare();return;
+  }catch(e){}
+ }
+ if(navigator.share){navigator.share({title:st.title,text:st.text}).then(closeShare,function(){copyShare()});return}
+ copyShare();
+}
+
+/* ---------- 状态 ---------- */
+function defaultMembers(){return [
+ {id:"A",name:"我（组织者）",ret:"17:00",budget:15000,prefs:["美食"],excl:[]},
+ {id:"B",name:"小林",ret:"17:00",budget:15000,prefs:["美食","摄影"],excl:[]},
+ {id:"C",name:"小陈",ret:"17:00",budget:12000,prefs:["室内"],excl:["爬山","漂流"]},
+ {id:"D",name:"小周",ret:"17:00",budget:15000,prefs:["摄影"],excl:[]}]}
+function freshTrip(){return {
+ stage:"collect", date:nextSaturday(), partySize:4, startMin:540, returnByMin:1020,
+ budgetFen:15000, parsedExcl:["爬山"], meetSpot:0, meet:null, finished:false, finishedAt:"",
+ lunchLocked:true, lunchDone:false,
+ members:defaultMembers(), selectedRoute:null, nowMin:540,
+ versions:[], feedback:[], changeDraft:null }}
+var S={screen:"home",trip:null,ui:{}};
+function save(){try{localStorage.setItem("lumina_state",JSON.stringify(S))}catch(e){}}
+function load(){try{var r=localStorage.getItem("lumina_state");if(r){var p=JSON.parse(r);
+ if(p&&p.screen)S=p;if(S.trip&&!S.trip.lunchDone&&S.trip.lunchDone!==false)S.trip.lunchDone=false}}catch(e){}}
+window.addEventListener("focus",function(){try{loadHomeSpots();loadPocket();if(S.screen==="home"||S.screen==="pocket")render();}catch(e){}});
+function nav(screen){S.screen=screen;save();render()}
+function newTrip(){S.trip=freshTrip();S.screen="collect";save();render()}
+
+/* ============================================================
+   本机口袋：收藏地点 → 私人地图 → 自己规划路线 → 记录出行计划 → 选为私人地图
+   数据跨 WebView 共享：通过原生桥 storeGet/storeSet 写入 SharedPreferences("qy_store")，
+   浏览器预览时退回 localStorage。首页实时地图的社区点位由原生桥 getHomeSpots() 同步进来。
+   ============================================================ */
+var POCKET_KEY="qy_pocket_v1";
+var HOME_SPOTS=[];
+var P={favorites:[],plans:[],activePlanId:null,draft:[],draftName:"",draftDate:"",pocketTab:"favorites"};
+function loadPocket(){
+ var raw="";
+ try{if(window.Android&&typeof Android.storeGet==="function")raw=Android.storeGet(POCKET_KEY)||"";}catch(e){}
+ if(!raw){try{raw=localStorage.getItem(POCKET_KEY)||"";}catch(e){}}
+ var p=null;try{p=raw?JSON.parse(raw):null;}catch(e){}
+ if(!p||typeof p!=="object")p={};
+ P.favorites=Array.isArray(p.favorites)?p.favorites:[];
+ P.plans=Array.isArray(p.plans)?p.plans:[];
+ P.activePlanId=p.activePlanId||null;
+ P.draft=Array.isArray(p.draft)?p.draft:[];
+ P.draftName=p.draftName||"";
+ P.draftDate=p.draftDate||"";
+ if(P.activePlanId&&!pocketPlanById(P.activePlanId))P.activePlanId=null;
+}
+function savePocket(){
+ var raw=JSON.stringify({favorites:P.favorites,plans:P.plans,activePlanId:P.activePlanId,draft:P.draft,draftName:P.draftName,draftDate:P.draftDate});
+ try{if(window.Android&&typeof Android.storeSet==="function")Android.storeSet(POCKET_KEY,raw);}catch(e){}
+ try{localStorage.setItem(POCKET_KEY,raw);}catch(e){}
+}
+function loadHomeSpots(){
+ try{
+  var raw=(window.Android&&typeof Android.getHomeSpots==="function")?Android.getHomeSpots():"";
+  var arr=raw?JSON.parse(raw):[];
+  HOME_SPOTS=Array.isArray(arr)?arr.filter(function(x){return x&&isFinite(+x.lng)&&isFinite(+x.lat)}):[];
+ }catch(e){HOME_SPOTS=[];}
+}
+function parseTags(raw){
+ try{var t=typeof raw==="string"?JSON.parse(raw):raw;return Array.isArray(t)?t.map(String):[];}catch(e){return [];}
+}
+function builtinPlaces(){
+ var out=[];
+ SPOTS.forEach(function(sp){
+  if(sp.meet)return;
+  out.push({key:"b"+sp.id,name:sp.name.replace(/（.*）/,""),fullName:sp.name,lng:sp.lng,lat:sp.lat,address:sp.src||"",tags:sp.tags||[],source:"builtin",stay:sp.stay||0,cost:sp.cost||0});
+ });
+ return out;
+}
+function homePlaces(){
+ return HOME_SPOTS.map(function(sp){
+  return {key:"h"+sp.id,name:String(sp.name||"社区地点"),fullName:String(sp.name||"社区地点"),lng:+sp.lng,lat:+sp.lat,address:sp.address||"社区共享地点",tags:parseTags(sp.tags),source:"home",category:sp.category||""};
+ });
+}
+function allPlaces(){
+ var out=[],seen={};
+ homePlaces().forEach(function(p){if(p.name&&!seen[p.name]){seen[p.name]=true;out.push(p)}});
+ builtinPlaces().forEach(function(p){if(p.name&&!seen[p.name]){seen[p.name]=true;out.push(p)}});
+ return out;
+}
+function findPlaceByKey(key){
+ if(key==null)return null;
+ var k=String(key);
+ var hit=allPlaces().filter(function(p){return p.key===k})[0];
+ if(hit)return hit;
+ hit=P.favorites.filter(function(p){return String(p.key)===k})[0];
+ if(hit)return hit;
+ if(/^\d+$/.test(k)){hit=builtinPlaces().filter(function(p){return p.key==="b"+k})[0];if(hit)return hit;}
+ return null;
+}
+function isFav(key){return P.favorites.some(function(p){return String(p.key)===String(key)})}
+function toggleFavByKey(key){
+ var i=-1;P.favorites.forEach(function(p,idx){if(String(p.key)===String(key))i=idx});
+ if(i>=0){P.favorites.splice(i,1);toast("已取消收藏");}
+ else{
+  var p=findPlaceByKey(key);if(!p){toast("未找到该地点");return;}
+  P.favorites.push({key:String(p.key),name:p.name,lng:+p.lng,lat:+p.lat,address:p.address||"",tags:p.tags||[],source:p.source||"",addedAt:Date.now()});
+  toast("已收藏到私人地图");
+ }
+ savePocket();render();
+}
+function detailSpotCardHTML(){
+ if(S.ui.detailSpot==null)return "";
+ var p=findPlaceByKey(S.ui.detailSpot);if(!p)return "";
+ var fav=isFav(p.key);
+ var meta=p.address||"";
+ if(p.tags&&p.tags.length)meta+=(meta?" · ":"")+p.tags.join(" / ");
+ return '<div class="place-detail"><div class="row spread"><strong>'+esc(p.name)+'</strong><button class="btn sm '+(fav?"ghost":"primary")+'" type="button" onclick="toggleFavByKey(\''+esc(p.key)+'\')">'+(fav?"已收藏":"收藏")+'</button></div><div class="mini">'+esc(meta||"清远")+'</div></div>';
+}
+
+/* ---------- 路线规划草稿 ---------- */
+function draftAdd(key){
+ if(P.draft.some(function(x){return String(x.key)===String(key)})){toast("该地点已在路线中");return;}
+ var p=findPlaceByKey(key);if(!p){toast("未找到该地点");return;}
+ P.draft.push({key:String(p.key),name:p.name,lng:+p.lng,lat:+p.lat,address:p.address||""});
+ savePocket();render();
+}
+function draftAddFromSelect(){
+ var sel=document.getElementById("pk_add");if(!sel||!sel.value)return;
+ draftAdd(sel.value);
+}
+function draftRemove(i){P.draft.splice(i,1);S.ui.detailSpot=null;savePocket();render();}
+function draftMove(i,dir){
+ var j=i+dir;if(j<0||j>=P.draft.length)return;
+ var t=P.draft[i];P.draft[i]=P.draft[j];P.draft[j]=t;
+ savePocket();render();
+}
+function draftClear(){P.draft=[];S.ui.detailSpot=null;savePocket();render();}
+function draftFromFavorites(){
+ P.draft=P.favorites.map(function(p){return {key:String(p.key),name:p.name,lng:+p.lng,lat:+p.lat,address:p.address||""}});
+ savePocket();
+}
+function draftAutoOrder(){
+ if(P.draft.length<3){toast("至少 3 个地点才需要排序");return;}
+ var rest=P.draft.slice(1),out=[P.draft[0]],cur=P.draft[0];
+ function dist(a,b){var r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos(((+a.lat)+(+b.lat))/2*r),y=(b.lat-a.lat)*r;return Math.sqrt(x*x+y*y);}
+ while(rest.length){
+  var bi=0,bd=1e18;
+  rest.forEach(function(p,idx){var d=dist(cur,p);if(d<bd){bd=d;bi=idx;}});
+  cur=rest.splice(bi,1)[0];out.push(cur);
+ }
+ P.draft=out;savePocket();render();toast("已按顺路顺序重排");
+}
+function openDraftOnHomeMap(){openHomeMap(P.draft,(P.draftName||"").trim()||"我的路线");}
+
+/* ---------- 出行计划 / 私人地图 ---------- */
+function pocketPlanById(id){var out=null;P.plans.forEach(function(p){if(String(p.id)===String(id))out=p});return out;}
+function pocketActivePlan(){return P.activePlanId?pocketPlanById(P.activePlanId):null;}
+function pocketActiveSummary(){
+ var pl=pocketActivePlan();
+ if(pl)return {type:"plan",plan:pl,text:"当前私人地图：路线「"+pl.name+"」 · "+pl.stations.length+" 站"};
+ return {type:"favorites",plan:null,text:"当前私人地图：我的收藏 · "+P.favorites.length+" 个地点"};
+}
+function openPocket(tab){
+ if(tab==="favorites"||tab==="route"||tab==="plans")P.pocketTab=tab;
+ S.ui.detailSpot=null;
+ savePocket();nav("pocket");
+}
+function saveDraftPlan(){
+ if(P.draft.length<2){toast("至少选择 2 个地点才能记录路线");return;}
+ var name=(P.draftName||"").trim()||("出行计划 "+(P.plans.length+1));
+ var plan={id:"pl"+Date.now(),name:name,date:P.draftDate||nextSaturday(),note:"",createdAt:Date.now(),
+  stations:P.draft.map(function(x){return {key:String(x.key),name:x.name,lng:+x.lng,lat:+x.lat,address:x.address||""}})};
+ P.plans.unshift(plan);
+ P.draftName="";P.draftDate="";
+ S.ui.openPlanId=plan.id;P.pocketTab="plans";S.ui.detailSpot=null;
+ savePocket();save();render();
+ toast("已记录为出行计划，可在下面把它设为私人地图");
+}
+function setActivePlan(id){
+ if(String(P.activePlanId)===String(id)){
+  P.activePlanId=null;toast("已取消该路线的私人地图");
+ }else{
+  var pl=pocketPlanById(id);if(!pl){toast("未找到该出行计划");return;}
+  P.activePlanId=pl.id;toast("已将「"+pl.name+"」设为私人地图");
+ }
+ savePocket();render();
+}
+function togglePlanOpen(id){
+ S.ui.openPlanId=String(S.ui.openPlanId)===String(id)?null:id;
+ S.ui.detailSpot=null;save();render();
+}
+function deletePlan(id){
+ var pl=pocketPlanById(id);if(!pl)return;
+ P.plans=P.plans.filter(function(x){return String(x.id)!==String(id)});
+ if(String(P.activePlanId)===String(id))P.activePlanId=null;
+ if(String(S.ui.openPlanId)===String(id))S.ui.openPlanId=null;
+ if(P.draft.length===0){P.draft=[];}
+ savePocket();render();toast("已删除出行计划「"+pl.name+"」");
+}
+function planShareText(plan){
+ var lines=["【Lumina 同行 · 出行计划】"+plan.name];
+ if(plan.date)lines.push("出发日期："+plan.date);
+ lines.push("");
+ plan.stations.forEach(function(st,i){lines.push((i+1)+". "+st.name+(st.address?" · "+st.address:""))});
+ lines.push("");
+ lines.push("共 "+plan.stations.length+" 站 · 由「清远社区共享地图 · Lumina 同行」整理");
+ return lines.join("\n");
+}
+function sharePlanById(id){
+ var pl=pocketPlanById(id);if(!pl){toast("未找到该出行计划");return;}
+ openShare("分享出行计划 · "+pl.name,planShareText(pl));
+}
+function openPlanOnHomeMap(id){
+ var pl=pocketPlanById(id);if(!pl||!pl.stations.length){toast("该计划暂无地点");return;}
+ openHomeMap(pl.stations,pl.name);
+}
+
+/* ---------- 与首页实时地图联通 ---------- */
+function openHomeMap(stations,title){
+ if(!stations||!stations.length){toast("暂无路线可查看");return;}
+ var payload={title:title||"出行路线",stations:stations.map(function(x){return {name:x.name,lng:+x.lng,lat:+x.lat}})};
+ try{
+  if(window.Android&&typeof Android.openRouteOnMap==="function"){Android.openRouteOnMap(JSON.stringify(payload));toast("已切换到首页实时地图");return;}
+ }catch(e){}
+ var q=payload.stations[0];
+ var url="https://uri.amap.com/marker?position="+q.lng+","+q.lat+"&name="+encodeURIComponent(q.name)+"&src=qingyuan-map&coordinate=gaode&callnative=1";
+ try{window.open(url,"_blank");}catch(e){toast("当前环境无法打开地图");}
+}
+
+/* ---------- 集合点：用户填写 + 地图匹配（本地点位优先，高德地点检索兜底） ---------- */
+var DEFAULT_MEET={name:"江滨公园",lng:113.0560,lat:23.6950,address:"清远市清城区江滨公园"};
+function tripMeet(){
+ var m=S.trip&&S.trip.meet;
+ return (m&&m.name&&isFinite(+m.lng)&&isFinite(+m.lat))?m:DEFAULT_MEET;
+}
+function meetName(){return String(tripMeet().name||"江滨公园")}
+function withMeetStations(list){
+ var m=tripMeet();
+ var head={key:"meet",name:m.name,fullName:m.name,lng:+m.lng,lat:+m.lat,address:m.address||"集合点"};
+ return [head].concat(list||[]);
+}
+function normPlaceKey(s){
+ return String(s||"").replace(/[\s\u3000（）()【】\[\]·•,，、。.\-—_]/g,"")
+  .replace(/^(清远市|广东省?|清城区|清新区)/,"")
+  .replace(/(旅游区|风景区|景区|度假区|公园|广场|停车场|有限公司|总店|分店|店)$/,"").toLowerCase();
+}
+function nameScore(a,b){
+ var x=normPlaceKey(a),y=normPlaceKey(b);
+ if(!x||!y)return 0;
+ if(x===y)return 1;
+ if(x.length>=2&&y.length>=2&&(x.indexOf(y)>=0||y.indexOf(x)>=0)){
+  var short=Math.min(x.length,y.length),long=Math.max(x.length,y.length);
+  if(short>=2)return 0.72+0.26*(short/long);
+ }
+ var bx={},by={},hit=0,cnt=0,i,k;
+ for(i=0;i<x.length-1;i++){k=x.substr(i,2);bx[k]=(bx[k]||0)+1;cnt++}
+ for(i=0;i<y.length-1;i++){k=y.substr(i,2);if(bx[k]>0){bx[k]--;hit++}}
+ return cnt?hit/cnt:0;
+}
+function bestLocalMeet(q){
+ var best=null;
+ allPlaces().forEach(function(p){
+  var sc=nameScore(q,p.name);
+  if(!best||sc>best.score)best={place:p,score:sc};
+ });
+ return best;
+}
+function meetResultFromLocal(local){
+ return {ok:true,name:local.place.name,lng:local.place.lng,lat:local.place.lat,address:local.place.address||"",source:"local"};
+}
+function setMeetStatus(html,ok){
+ var box=document.getElementById("meetStatus");
+ if(!box)return;
+ box.className="src"+(ok===true?" meet-ok":(ok===false?" meet-err":""));
+ box.innerHTML=html;
+}
+function matchMeetPoint(silent){
+ var T=S.trip;if(!T)return Promise.resolve(false);
+ var input=document.getElementById("f_meet");
+ var q=String((input&&input.value)||(T.meet&&T.meet.name)||"").trim();
+ if(!q){
+  T.meet=null;save();
+  setMeetStatus("请先填写集合点名称，例如：江滨公园 / 清远市图书馆",false);
+  if(!silent)toast("请填写集合点");
+  return Promise.resolve(false);
+ }
+ return new Promise(function(resolve){
+  var settled=false;
+  function finish(res){
+   if(settled)return;settled=true;
+   if(res&&res.ok){
+    S.trip.meet={name:res.name,lng:+res.lng,lat:+res.lat,address:res.address||"",source:res.source||"map"};
+    save();
+    if(input&&input.value.trim()!==res.name)input.value=res.name;
+    setMeetStatus('<span class="pill okp">已匹配</span> '+esc(res.name)+(res.address?' · '+esc(res.address):'')+(res.source==="local"?"（地图点位）":res.source==="amap"?"（高德地图检索）":""),true);
+    if(!silent)toast("已匹配集合点："+res.name);
+    resolve(true);
+   }else{
+    S.trip.meet=null;save();
+    setMeetStatus('没有在地图上匹配到「'+esc(q)+'」，请重新填写集合点（例如：江滨公园、清远市图书馆）',false);
+    if(!silent)toast("没有匹配到集合点，请重新填写");
+    resolve(false);
+   }
+  }
+  var local=bestLocalMeet(q);
+  if(local&&local.score>=0.66){finish(meetResultFromLocal(local));return;}
+  var timer=setTimeout(function(){
+   if(local&&local.score>=0.45)finish(meetResultFromLocal(local));
+   else finish({ok:false});
+  },5000);
+  function fallback(){
+   clearTimeout(timer);
+   if(local&&local.score>=0.45)finish(meetResultFromLocal(local));
+   else finish({ok:false});
+  }
+  try{
+   if(window.AMap&&typeof AMap.plugin==="function"){
+    AMap.plugin("AMap.PlaceSearch",function(){
+     try{
+      var ps=new AMap.PlaceSearch({city:"清远",citylimit:true,pageSize:5});
+      ps.search(q,function(status,result){
+       var poi=status==="complete"&&result&&result.poiList&&result.poiList.pois&&result.poiList.pois[0];
+       if(!poi||!poi.location){fallback();return;}
+       var addr=[];[poi.pname,poi.cityname,poi.adname,poi.address].forEach(function(x){if(x&&addr.indexOf(x)<0)addr.push(x)});
+       clearTimeout(timer);
+       finish({ok:true,name:poi.name,lng:poi.location.lng,lat:poi.location.lat,address:addr.join(""),source:"amap"});
+      });
+     }catch(e){fallback()}
+    });
+   }else fallback();
+  }catch(e){fallback()}
+ });
+}
+function meetInputChanged(){
+ var T=S.trip;if(!T)return;
+ var input=document.getElementById("f_meet");
+ var q=String((input&&input.value)||"").trim();
+ if(T.meet&&q!==T.meet.name){
+  T.meet=null;save();
+  setMeetStatus("已修改集合点，请点「匹配」在地图上核对位置",null);
+ }
+}
+
+/* ---------- 文字解析（本地规则 · 演示，未接入大模型） ---------- */
+/* 时段上下文推断：只按原文出现的时段词换算 24 小时制，不再凭“小时数 < 8”擅自加 12
+   （旧逻辑会把“7点出发”误判成 19:00；无时段词时按原文钟点直读：7 点 → 07:00、19 点 → 19:00；
+    带时段词时按词义换算：晚上 7 点 → 19:00、下午 2 点 → 14:00、上午 9 点 → 09:00） */
+var PERIOD_WORDS=["凌晨","清晨","早上","早晨","上午","今早","明早","今晨","明晨","中午","午后","下午","傍晚","晚上","晚间","夜里","夜晚","今晚","明晚","当晚"];
+function periodBefore(t,idx){
+ var seg=t.slice(Math.max(0,idx-5),idx),best=-1,out="";
+ PERIOD_WORDS.forEach(function(w){
+  var i=seg.lastIndexOf(w);
+  if(i>=0&&i+w.length>best){best=i+w.length;out=w}
+ });
+ return out;
+}
+function hourFromClock(hh,period){
+ var h=parseInt(hh,10);
+ if(!isFinite(h)||h<0||h>24)return null;
+ if(period==="凌晨")return h===12?0:(h===24?0:h);
+ if(period==="中午")return h<11?h+12:h;
+ if(period==="午后"||period==="下午"||period==="傍晚"||period==="晚上"||period==="晚间"||period==="夜里"||period==="夜晚"||period==="今晚"||period==="明晚"||period==="当晚")return h<12?h+12:h;
+ if(period==="清晨"||period==="早上"||period==="早晨"||period==="上午"||period==="今早"||period==="明早"||period==="今晨"||period==="明晨")return h;
+ return h>=24?h-24:h;
+}
+function fmtClock(hh,mm){return (hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm}
+function parseClockField(t,regex){
+ var m=t.match(regex);
+ if(!m)return null;
+ var period=periodBefore(t,m.index);
+ var hh=hourFromClock(m[1],period);
+ if(hh==null)return null;
+ var mm=m[2]?30:0;
+ return {raw:(period?period:"")+m[0],hm:fmtClock(hh,mm),period:period};
+}
+function inferDateFromText(t){
+ var now=new Date(),y=now.getFullYear(),mo=now.getMonth(),d=now.getDate();
+ function iso(dt){return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
+ var m=t.match(/(这|本|下)?(?:周|星期|礼拜)([一二三四五六日天])/);
+ if(m){
+  var map={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"日":0,"天":0};
+  var target=map[m[2]],today=now.getDay();
+  var delta=(target-today+7)%7;
+  if(m[1]==="下")delta+=7;
+  var dt=new Date(y,mo,d+delta);
+  return {iso:iso(dt),raw:m[0],note:"按原文「"+m[0]+"」推算为 "+iso(dt)+(m[1]==="下"?"（下周）":(delta===0?"（今天）":""))};
+ }
+ m=t.match(/今天|明天|后天|今晚|明晚|今早|明早/);
+ if(m){var add={今天:0,今晚:0,今早:0,明天:1,明晚:1,明早:1,后天:2}[m[0]];var dt2=new Date(y,mo,d+add);return {iso:iso(dt2),raw:m[0],note:"按原文「"+m[0]+"」推算为 "+iso(dt2)};}
+ m=t.match(/(\d{1,2})月(\d{1,2})[日号]/);
+ if(m){
+  var mm2=+m[1],dd=+m[2],dt3=new Date(y,mm2-1,dd);
+  if(!isNaN(dt3.getTime())&&mm2<mo+1)dt3=new Date(y+1,mm2-1,dd);
+  if(!isNaN(dt3.getTime()))return {iso:iso(dt3),raw:m[0],note:"按原文「"+m[0]+"」推算为 "+iso(dt3)};
+ }
+ m=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+ if(m)return {iso:m[1]+"-"+("0"+(+m[2])).slice(-2)+"-"+("0"+(+m[3])).slice(-2),raw:m[0],note:"按原文「"+m[0]+"」读取"};
+ return null;
+}
+function parseText(t){
+ var out=[],m;
+ var dm=inferDateFromText(t);
+ if(dm)out.push({field:"date",label:"日期",raw:dm.raw,value:dm.note+"（需确认）",need:true});
+ m=t.match(/(\d+)\s*人/);if(m)out.push({field:"partySize",label:"人数",raw:m[0],value:m[1]+" 人"});
+ var st=parseClockField(t,/(\d{1,2})\s*点(半)?\s*(?:左右)?\s*出发/);
+ if(st)out.push({field:"start",label:"出发时间",raw:st.raw,value:st.hm+"（按"+(st.period?"“"+st.period+"”":"原文钟点")+"推断，可修改）"});
+ var rt=parseClockField(t,/(\d{1,2})\s*点(半)?\s*前回/);
+ if(rt)out.push({field:"returnBy",label:"最晚返回",raw:rt.raw,value:rt.hm+"（按"+(rt.period?"“"+rt.period+"”":"原文钟点")+"推断，可修改）"});
+ m=t.match(/人均\s*(\d+)\s*元/);if(m)out.push({field:"budget",label:"人均预算",raw:m[0],value:m[1]+" 元"});
+ /* 硬条件 / 软偏好互斥：「最好不爬山」是软偏好，不能再被下面的“不爬山”规则误判为硬条件 */
+ var hardExcl=null,hardRe=/不(爬山|漂流|游泳|逛街)/g,hm;
+ while((hm=hardRe.exec(t))){
+  if(!/最好$/.test(t.slice(Math.max(0,hm.index-2),hm.index))){hardExcl=hm;break;}
+ }
+ if(hardExcl)out.push({field:"excl",label:"禁忌（硬条件）",raw:"不"+hardExcl[1],value:hardExcl[1]+"（按“不 X”识别为硬条件）",need:true});
+ m=t.match(/最好不(爬山|漂流|游泳|逛街)/);if(m)out.push({field:"softExcl",label:"偏好（软条件）",raw:"最好不"+m[1],value:"不"+m[1]+"（按“最好不”识别为软偏好）",need:true});
+ m=t.match(/喜欢(拍照|美食|摄影|逛街)/);
+ if(m)out.push({field:"prefs",label:"偏好标签",raw:m[0],value:(m[1]==="拍照"?"摄影":m[1])+" 等（待成员补充）"});
+ if(!out.some(function(f){return f.field==="start"}))out.push({field:"start",label:"出发时间",raw:"—",value:"未识别，请手填",need:true});
+ return out}
+
+/* ---------- 求解核心 ---------- */
+/* 评估一条有序站点序列。ctx:{startMin,returnByMin,maxBudgetFen,lunchLocked,prefix?(已完成固定前缀),pendingStart?}
+   返回 {ok,reason,timeline:[{id,arrive,wait,depart}],traffic,cost,back,score,coverAvg,coverMin} */
+function evaluate(seq,ctx){
+ var from=ctx.fromSpot!=null?ctx.fromSpot:0;
+ var t=ctx.nowStart!=null?ctx.nowStart:ctx.startMin;
+ var prev=from,traffic=0,cost=0,tl=[];
+ for(var i=0;i<seq.length;i++){
+  var id=seq[i],sp=SPOTS[id];
+  var tt=getT(prev,id);traffic+=tt;var arrive=t+tt,wait=0,depart;
+  if(sp.lunch&&ctx.lunchLocked){
+   if(arrive>LUNCH_START)return {ok:false,reason:"午餐预约迟到（"+min2hm(arrive)+" 到达，预约 12:00）"};
+   wait=LUNCH_START-arrive;arrive=LUNCH_START;depart=LUNCH_END;
+  }else if(ctx.fixed&&ctx.fixed[id]!=null){
+   depart=ctx.fixed[id];
+  }else{
+   var op=sp.open||[510,1050];
+   if(arrive<op[0]){wait=op[0]-arrive;arrive=op[0]}
+   depart=arrive+sp.stay;
+   if(depart>op[1])return {ok:false,reason:sp.name+" 超出营业/班次时间"};
+  }
+  cost+=sp.cost;
+  tl.push({id:id,arrive:arrive,wait:wait,depart:depart});
+  t=depart;prev=id;
+ }
+ var retT=getT(prev,0);traffic+=retT;
+ var back=t+retT+RET_BUFFER;
+ if(back>ctx.returnByMin)return {ok:false,reason:"预计 "+min2hm(back)+" 返回，超过最晚 "+min2hm(ctx.returnByMin)};
+ if(cost>ctx.maxBudgetFen)return {ok:false,reason:"人均费用上界 "+yuan(cost)+"，超过最低预算 "+yuan(ctx.maxBudgetFen)};
+ /* 公平评分：偏好覆盖率（有偏好成员），公式 0.40平均 + 0.30最低 − 0.20交通占比 − 0.10预算占比 */
+ var covers=[],tagUnion={};
+ seq.forEach(function(id){SPOTS[id].tags.forEach(function(tg){tagUnion[tg]=true})});
+ ctx.members.forEach(function(mb){
+  if(!mb.prefs||!mb.prefs.length)return;
+  var hit=mb.prefs.filter(function(p){return tagUnion[p]}).length;
+  covers.push(hit/mb.prefs.length);
+ });
+ var avg=0,mn=0;
+ if(covers.length){avg=covers.reduce(function(a,b){return a+b},0)/covers.length;mn=Math.min.apply(null,covers)}
+ else{avg=1;mn=1}
+ var winMin=ctx.returnByMin-(ctx.nowStart!=null?ctx.nowStart:ctx.startMin);
+ var trafficRatio=winMin>0?traffic/winMin:1;
+ var budgetRatio=ctx.maxBudgetFen>0?cost/ctx.maxBudgetFen:1;
+ var score=0.40*avg+0.30*mn-0.20*trafficRatio-0.10*budgetRatio;
+ return {ok:true,timeline:tl,traffic:traffic,cost:cost,back:back,
+  coverAvg:avg,coverMin:mn,coverList:covers,score:score,tagUnion:tagUnion,retT:retT}}
+/* 枚举可行序列：2–4 站，含硬条件过滤（禁忌/预算/必含午餐）。 */
+function solve(ctx){
+ var exclTags={};
+ ctx.members.forEach(function(mb){(mb.excl||[]).forEach(function(x){exclTags[x]=true})});
+ var pool=SPOTS.filter(function(s){return !s.meet&&!s.tags.some(function(tg){return exclTags[tg]})}).map(function(s){return s.id});
+ var results=[],tried=0;
+ function walk(cur,used){
+  if(cur.length>=2&&(!ctx.lunchLocked||cur.indexOf(3)>=0)){
+   tried++;var r=evaluate(cur,ctx);if(r.ok)results.push({seq:cur.slice(),r:r});
+  }
+  if(cur.length>=4)return;
+  for(var i=0;i<pool.length;i++){var id=pool[i];
+   if(used[id])continue;used[id]=true;cur.push(id);
+   /* 剪枝：即使序列未满，午餐若锁定且已过位置仍需包含 → 只在未含午餐时继续 */
+   walk(cur,used);cur.pop();used[id]=false;}
+ }
+ walk([],{});
+ /* 去重：同一集合只保留一次（walk 按固定顺序生成有序排列，天然不重复） */
+ results.sort(function(a,b){return b.r.score-a.r.score});
+ var top=[],seenSets={};
+ for(var i=0;i<results.length&&top.length<2;i++){
+  var key=results[i].seq.slice().sort(function(a,b){return a-b}).join(",");
+  if(!seenSets[key]){seenSets[key]=true;top.push(results[i])}
+ }
+ return {routes:top,tried:tried,exclTags:exclTags,pool:pool}}
+/* 最小改动重排（方案 6.3）：固定已完成前缀与锁定项 → 保留/替换/移除/顺序调整，按
+   (改动站数, 时刻偏移, 评分) 升序选最优。 */
+function replan(trip,newReturnByMin){
+ var lastV=trip.versions[trip.versions.length-1];
+ if(!lastV)return null;
+ var stations=lastV.snapshot.stations; // [{id,arrive,depart,done,locked}]
+ var doneCnt=0;stations.forEach(function(st,i){if(st.done&&i===doneCnt)doneCnt++});
+ var prefix=stations.slice(0,doneCnt);
+ var pending=stations.slice(doneCnt);
+ var pendingIds=pending.map(function(s){return s.id});
+ var visited={};stations.forEach(function(s){visited[s.id]=true});
+ var exclTags={};
+ trip.members.forEach(function(mb){(mb.excl||[]).forEach(function(x){exclTags[x]=true})});
+ var pool=SPOTS.filter(function(s){return !s.meet&&!visited[s.id]&&
+  !s.tags.some(function(tg){return exclTags[tg]})}).map(function(s){return s.id});
+ var nowMin=trip.nowMin;
+ var ctx={startMin:trip.startMin,returnByMin:newReturnByMin,
+  maxBudgetFen:Math.min.apply(null,trip.members.map(function(m){return m.budget})),
+  lunchLocked:trip.lunchLocked,members:trip.members,nowStart:nowMin,
+  fixed:(function(){var f={};prefix.forEach(function(s){f[s.id]=s.depart});
+   if(trip.lunchLocked&&!prefix.some(function(s){return s.id===3}))f[3]=LUNCH_END;return f})()};
+ /* 前缀起点时间：已完成前缀的最后 depart 即当前时刻锚点（由演示时钟推进） */
+ var oldBack=lastV.snapshot.back;
+ var lastPrefixDepart=prefix.length?prefix[prefix.length-1].depart:nowMin;
+ var fromSpot=prefix.length?prefix[prefix.length-1].id:0;
+ ctx.nowStart=lastPrefixDepart;
+ ctx.fromSpot=fromSpot;
+ /* 1. 保留原剩余序列是否仍可行 */
+ var keep=null;
+ var keepEval=evaluate(pendingIds,ctx);
+ if(keepEval.ok)keep={seq:pendingIds.slice(),r:keepEval,ops:0,shift:0};
+ /* 2. 生成单站替换 / 移除 / 相邻换序候选，按 (改动站数, 返程时刻偏移, 评分) 排序 */
+ var cands=[];
+ function pushCand(seq,ops){
+  var r=evaluate(seq,ctx);if(!r.ok)return;
+  cands.push({seq:seq.slice(),r:r,ops:ops,shift:Math.abs(r.back-oldBack)});
+ }
+ for(var i=0;i<pendingIds.length;i++){
+  for(var p=0;p<pool.length;p++){
+   var s2=pendingIds.slice();s2[i]=pool[p];pushCand(s2,1);
+  }
+  var s3=pendingIds.slice();s3.splice(i,1);
+  if(s3.length>=1)pushCand(s3,1);
+ }
+ for(var i=0;i+1<pendingIds.length;i++){
+  var s4=pendingIds.slice();var tmp=s4[i];s4[i]=s4[i+1];s4[i+1]=tmp;
+  pushCand(s4,1);
+ }
+ cands.sort(function(a,b){
+  if(a.ops!==b.ops)return a.ops-b.ops;
+  if(a.shift!==b.shift)return a.shift-b.shift;
+  return b.r.score-a.r.score});
+ var best=keep?{seq:pendingIds.slice(),r:keepEval,ops:0,shift:0}:(cands[0]||null);
+ return {prefix:prefix,pending:pending,pendingIds:pendingIds,pool:pool,keep:keep,best:best,
+  cands:cands.slice(0,6),oldBack:oldBack,ctx:ctx}}
+
+/* ---------- 地图绘制：小地图与首页实时地图同源（高德 JS API），离线自动回退画布示意 ---------- */
+var miniMap=null,miniMapTimer=null,miniMapSeq=0;
+function destroyMiniMap(){
+ if(miniMapTimer){clearTimeout(miniMapTimer);miniMapTimer=null;}
+ if(miniMap){try{miniMap.destroy()}catch(e){}miniMap=null;}
+ miniMapSeq++;
+}
+function seqStations(seq){
+ return seq.map(function(id){
+  var sp=SPOTS[id];
+  return {key:"b"+id,name:sp.name.replace(/（.*）/,""),fullName:sp.name,lng:sp.lng,lat:sp.lat,address:sp.src||"",tags:sp.tags||[]};
+ });
+}
+function drawCanvasMap(cv,pts,hiKey){
+ if(!cv)return;
+ var box=cv.parentNode;
+ var w=(box&&box.clientWidth)||340,h=(box&&box.clientHeight)||280;
+ cv.width=w*2;cv.height=h*2;
+ var g=cv.getContext("2d");g.scale(2,2);
+ var minLng=1e9,maxLng=-1e9,minLat=1e9,maxLat=-1e9;
+ pts.forEach(function(p){minLng=Math.min(minLng,p.lng);maxLng=Math.max(maxLng,p.lng);minLat=Math.min(minLat,p.lat);maxLat=Math.max(maxLat,p.lat);});
+ if(maxLng-minLng<0.02){var c=(minLng+maxLng)/2;minLng=c-0.012;maxLng=c+0.012;}
+ if(maxLat-minLat<0.02){var c2=(minLat+maxLat)/2;minLat=c2-0.012;maxLat=c2+0.012;}
+ var pad=38;
+ function X(lng){return pad+(lng-minLng)/(maxLng-minLng)*(w-pad*2);}
+ function Y(lat){return h-pad-(lat-minLat)/(maxLat-minLat)*(h-pad*2);}
+ g.fillStyle="#eaf3fe";g.fillRect(0,0,w,h);
+ g.strokeStyle="#d2e3f7";g.lineWidth=1;
+ for(var gx=0;gx<w;gx+=28){g.beginPath();g.moveTo(gx,0);g.lineTo(gx,h);g.stroke();}
+ for(var gy=0;gy<h;gy+=28){g.beginPath();g.moveTo(0,gy);g.lineTo(w,gy);g.stroke();}
+ if(pts.length>1){
+  g.strokeStyle="#2b7bd4";g.lineWidth=2.5;g.setLineDash([6,4]);g.beginPath();
+  pts.forEach(function(p,i){var x=X(p.lng),y=Y(p.lat);i?g.lineTo(x,y):g.moveTo(x,y);});
+  g.stroke();g.setLineDash([]);
+ }
+ cv._pins=[];
+ pts.forEach(function(p,i){
+  var x=X(p.lng),y=Y(p.lat);
+  var hi=hiKey!=null&&String(hiKey)===String(p.key);
+  g.beginPath();g.arc(x,y,12,0,7);g.fillStyle=hi?"rgba(43,123,212,.26)":"rgba(43,123,212,.10)";g.fill();
+  g.beginPath();g.arc(x,y,8,0,7);g.fillStyle="#2b7bd4";g.fill();g.strokeStyle="#fff";g.lineWidth=1.6;g.stroke();
+  g.fillStyle="#fff";g.font="bold 10px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(String(i+1),x,y+0.5);
+  g.fillStyle="#3c5c7e";g.font="10px sans-serif";g.textBaseline="alphabetic";g.fillText(p.name.length>10?p.name.slice(0,10)+"…":p.name,x,y-14);
+  g.textAlign="left";
+  cv._pins.push({x:x,y:y,r:18,key:p.key});
+ });
+ g.fillStyle="#5f7b99";g.font="10px sans-serif";g.fillText("示意地图（离线兜底）",10,h-8);
+}
+function bindCanvasMap(cv){
+ if(!cv)return;
+ cv.onclick=function(ev){
+  var rect=cv.getBoundingClientRect();
+  var x=(ev.clientX-rect.left)*(cv.width/rect.width)/2;
+  var y=(ev.clientY-rect.top)*(cv.height/rect.height)/2;
+  var hit=null;
+  (cv._pins||[]).forEach(function(p){var d=Math.hypot(p.x-x,p.y-y);if(d<p.r)hit=p;});
+  if(hit&&hit.key!=null){S.ui.detailSpot=hit.key;save();render();}
+ };
+}
+function mountCanvasFallback(holder,pts,hiKey){
+ var cv=document.createElement("canvas");cv.className="map-canvas";holder.innerHTML="";holder.appendChild(cv);
+ drawCanvasMap(cv,pts,hiKey);bindCanvasMap(cv);
+}
+function planMiniRoute(m,pts,seq,placeholder){
+ if(!window.AMap||typeof AMap.Driving!=="function")return;
+ try{
+  AMap.plugin("AMap.Driving",function(){
+   if(seq!==miniMapSeq||miniMap!==m)return;
+   var opts={};try{if(AMap.DrivingPolicy&&AMap.DrivingPolicy.LEAST_TIME)opts.policy=AMap.DrivingPolicy.LEAST_TIME;}catch(e){}
+   var driving=new AMap.Driving(opts);
+   var paths=[],pending=pts.length-1,done=false;
+   function finish(){
+    if(seq!==miniMapSeq||miniMap!==m||done)return;done=true;
+    if(!paths.length)return;
+    try{if(placeholder)m.remove(placeholder);}catch(e){}
+    var lines=paths.map(function(path){return new AMap.Polyline({path:path,strokeColor:"#2b7bd4",strokeWeight:6,strokeOpacity:.92,showDir:true,lineJoin:"round",zIndex:85})});
+    try{m.add(lines);}catch(e){}
+   }
+   for(var i=0;i<pts.length-1;i++){
+    (function(a,b){
+     if(Math.abs(a.lng-b.lng)+Math.abs(a.lat-b.lat)<0.0014){if(--pending<=0)finish();return;}
+     try{
+      driving.search(new AMap.LngLat(a.lng,a.lat),new AMap.LngLat(b.lng,b.lat),function(status,res){
+       if(seq!==miniMapSeq)return;
+       if(status==="complete"&&res&&res.routes&&res.routes.length){
+        var path=[];(res.routes[0].steps||[]).forEach(function(st){if(st.path&&st.path.length)path=path.concat(st.path)});
+        if(path.length)paths.push(path);
+       }
+       if(--pending<=0)finish();
+      });
+     }catch(e){if(--pending<=0)finish();}
+    })(pts[i],pts[i+1]);
+   }
+  });
+ }catch(e){}
+}
+function renderMiniMap(holder,stations,hiKey){
+ if(!holder||!stations||!stations.length)return;
+ destroyMiniMap();
+ var pts=stations.map(function(st){return {key:String(st.key!=null?st.key:("b"+st.id)),name:st.name,lng:+st.lng,lat:+st.lat};})
+  .filter(function(p){return p.name&&isFinite(p.lng)&&isFinite(p.lat)});
+ if(!pts.length){holder.innerHTML='<div class="dim" style="padding:16px">没有可显示的地点坐标</div>';return;}
+ var useAMap=false;
+ if(window.AMap&&typeof AMap.Map==="function"){
+  try{
+   var m=new AMap.Map(holder,{zoom:pts.length>1?13:15,center:[pts[0].lng,pts[0].lat],viewMode:"2D",mapStyle:"amap://styles/normal"});
+   miniMap=m;
+   var seq=++miniMapSeq;
+   var markers=pts.map(function(p,i){
+    var mk=new AMap.Marker({position:[p.lng,p.lat],content:'<div class="map-pin">'+(i+1)+'</div>',offset:new AMap.Pixel(-14,-28),zIndex:110+i,title:p.name});
+    mk.on("click",function(){setTimeout(function(){S.ui.detailSpot=p.key;save();render();},0);});
+    m.add(mk);return mk;
+   });
+   var linePts=pts.map(function(p){return [p.lng,p.lat]});
+   var placeholder=null;
+   if(pts.length>1){
+    placeholder=new AMap.Polyline({path:linePts,strokeColor:"#2b7bd4",strokeWeight:5,strokeOpacity:.85,strokeStyle:"solid",showDir:true,zIndex:80});
+    m.add(placeholder);
+   }
+   if(pts.length>1)m.setFitView(markers,false,[50,50,50,50]);
+   else m.setZoomAndCenter(15,[pts[0].lng,pts[0].lat]);
+   var ready=false;
+   m.on("complete",function(){ready=true;});
+   miniMapTimer=setTimeout(function(){
+    if(seq!==miniMapSeq)return;
+    if(!ready){destroyMiniMap();mountCanvasFallback(holder,pts,hiKey);}
+   },4200);
+   if(pts.length>1)planMiniRoute(m,pts,seq,placeholder);
+   useAMap=true;
+  }catch(e){useAMap=false;}
+ }
+ if(!useAMap)mountCanvasFallback(holder,pts,hiKey);
+}
+
+/* ---------- 渲染 ---------- */
+function hdr(title,sub,backTo){
+ return '<div class="hdr'+(backTo?" hasBack":"")+'">'+(backTo?'<button class="back" onclick="nav(\''+backTo+'\')">‹</button>':"")+
+ '<div class="hdr-tx"><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div></div>'}
+function stepper(n){
+ var s='<div class="stepper">';
+ for(var i=1;i<=5;i++)s+='<div class="'+(i<=n?"on":"")+'"></div>';
+ return s+"</div>"}
+function spotChips(memId,kind,cur){
+ var s="";ALL_TAGS.forEach(function(tg){
+  var on=cur.indexOf(tg)>=0;
+  s+='<span class="chip'+(on?(kind==="excl"?" on danger":" on"):"")+'" onclick="toggleMemberTag(\''+memId+'\',\''+kind+'\',\''+tg+'\')">'+tg+"</span>"});
+ return s}
+function toggleMemberTag(memId,kind,tag){
+ var arr=S.trip.members.filter(function(m){return m.id===memId})[0][kind==="excl"?"excl":"prefs"];
+ var i=arr.indexOf(tag);
+ if(i>=0)arr.splice(i,1);else arr.push(tag);
+ S.ui.solveDirty=true;
+ save();render()}
+function setMember(memId,key,val){
+ var m=S.trip.members.filter(function(x){return x.id===memId})[0];
+ if(!m)return;
+ if(key==="name"){var nm=String(val==null?"":val).trim().slice(0,12);m.name=nm||m.name;}
+ if(key==="ret")m.ret=val;
+ if(key==="budget")m.budget=Math.max(0,Math.round((+val||0)*100));
+ S.ui.solveDirty=true;
+ save();render()}
+
+function pocketScreenHTML(){
+ var h="";
+ var tabs=[["favorites","收藏地点"],["route","路线规划"],["plans","出行计划"]];
+ h+='<div class="seg" role="tablist">';
+ tabs.forEach(function(t){
+  var n=t[0]==="favorites"?P.favorites.length:(t[0]==="route"?P.draft.length:P.plans.length);
+  h+='<button type="button" class="'+(P.pocketTab===t[0]?"on":"")+'" onclick="openPocket(\''+t[0]+'\')">'+t[1]+' '+n+'</button>';
+ });
+ h+='</div>';
+ if(P.pocketTab==="favorites"){
+  var sum=pocketActiveSummary();
+  h+='<div class="card"><div class="row spread"><div style="flex:1;min-width:0"><h3 style="margin:0">'+esc(sum.text)+'</h3><div class="mini">收藏的地点就是你的私人地图，可继续用来规划路线</div></div>'+(sum.plan?'<button class="btn sm ghost" type="button" onclick="openPocket(\'plans\')">查看</button>':'')+'</div>';
+  if(P.favorites.length){
+   h+='<div class="sep"></div>';
+   P.favorites.forEach(function(p){
+    h+='<div class="place-row"><div class="place-info"><strong>'+esc(p.name)+'</strong><span>'+esc(p.address||"已收藏地点")+'</span></div><button class="star-btn on" type="button" onclick="toggleFavByKey(\''+esc(p.key)+'\')" aria-label="取消收藏">★</button></div>';
+   });
+   h+='<div class="sep"></div><button class="btn primary" type="button" onclick="draftFromFavorites();openPocket(\'route\')">用收藏规划路线 →</button>';
+  }else{
+   h+='<div class="sep"></div><div class="dim">还没有收藏。从下面挑几个喜欢的地点，点 ☆ 收藏；也可以到首页「热门地点」卡片上点「收藏」。</div>';
+  }
+  h+='</div>';
+  var places=allPlaces();
+  h+='<div class="card"><h3>发现地点 · 点 ☆ 收藏</h3>';
+  if(!places.length)h+='<div class="dim">暂无可用地点数据</div>';
+  places.forEach(function(p){
+   var fav=isFav(p.key);
+   var meta=(p.address||"")+(p.tags&&p.tags.length?" · "+p.tags.join(" / "):"");
+   h+='<div class="place-row"><div class="place-info"><strong>'+esc(p.name)+'</strong><span>'+esc(meta||"清远")+'</span></div><button class="star-btn'+(fav?" on":"")+'" type="button" onclick="toggleFavByKey(\''+esc(p.key)+'\')" aria-label="'+(fav?"取消收藏":"收藏")+'">'+(fav?"★":"☆")+'</button></div>';
+  });
+  h+='</div>';
+ }else if(P.pocketTab==="route"){
+  h+='<div class="card"><h3>规划自己的路线</h3>';
+  h+='<div class="field"><label>路线名称</label><input id="pk_name" maxlength="24" placeholder="例如：周末北江美食线" value="'+esc(P.draftName)+'" oninput="P.draftName=this.value"></div>';
+  h+='<div class="field"><label>出发日期</label><input type="date" id="pk_date" value="'+esc(P.draftDate||nextSaturday())+'" onchange="P.draftDate=this.value"></div>';
+  if(P.draft.length){
+   h+='<div class="mini" style="margin-bottom:6px">按顺序排列（'+P.draft.length+' 站），用 ↑ ↓ 调整先后</div>';
+   P.draft.forEach(function(st,i){
+    h+='<div class="order-row"><span class="order-idx">'+(i+1)+'</span><span class="order-name">'+esc(st.name)+'</span>'+
+     '<button class="icon-btn" type="button" onclick="draftMove('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="上移">↑</button>'+
+     '<button class="icon-btn" type="button" onclick="draftMove('+i+',1)" '+(i===P.draft.length-1?"disabled":"")+' aria-label="下移">↓</button>'+
+     '<button class="icon-btn del" type="button" onclick="draftRemove('+i+')" aria-label="移除">×</button></div>';
+   });
+  }else{
+   h+='<div class="dim">还没有选择地点：在下面添加，或先到「收藏地点」挑几个，再点「用收藏规划路线」。</div>';
+  }
+  var candidates=allPlaces().filter(function(p){return !P.draft.some(function(st){return st.key===p.key})});
+  h+='<div class="add-row"><select id="pk_add">'+(candidates.length?candidates.map(function(p){return '<option value="'+esc(p.key)+'">'+esc(p.name)+'</option>'}).join(""):'<option value="">没有更多可添加的地点</option>')+'</select><button class="btn primary" type="button" onclick="draftAddFromSelect()">+ 添加</button></div>';
+  h+='<div class="sep"></div><div class="row" style="gap:8px;flex-wrap:wrap">';
+  h+='<button class="btn sm ghost" type="button" onclick="draftAutoOrder()">顺路排序</button>';
+  h+='<button class="btn sm ghost" type="button" onclick="draftFromFavorites();render()">导入收藏</button>';
+  h+='<button class="btn sm ghost" type="button" onclick="draftClear()">清空</button></div>';
+  if(P.draft.length){
+   h+='<div class="sep"></div><div class="map" id="cmap"></div><div class="mini" style="margin-top:6px">与首页实时地图同源 · 点图钉可收藏该地点</div>'+detailSpotCardHTML();
+   h+='<div style="height:8px"></div><button class="btn ghost" type="button" onclick="openDraftOnHomeMap()">在首页实时地图查看路线 →</button>';
+  }
+  h+='<div class="sep"></div><button class="btn ok" type="button" onclick="saveDraftPlan()" '+(P.draft.length<2?"disabled":"")+'>记录为出行计划</button>';
+  h+='<div class="src">记录后可在「出行计划」里把它设为私人地图、分享到微信 / QQ，或在首页地图查看。</div>';
+  h+='</div>';
+ }else{
+  if(!P.plans.length){
+   h+='<div class="card"><div class="dim">还没有出行计划。到「路线规划」选几个地点、排好顺序，然后点「记录为出行计划」。</div><div class="sep"></div><button class="btn primary" type="button" onclick="openPocket(\'route\')">去规划路线 →</button></div>';
+  }
+  P.plans.forEach(function(plan){
+   var active=String(P.activePlanId)===String(plan.id);
+   var open=String(S.ui.openPlanId)===String(plan.id);
+   h+='<div class="card plan-card'+(active?" sel":"")+'">';
+   h+='<div class="row spread"><h3 style="margin:0">'+esc(plan.name)+(active?' <span class="pill okp">当前私人地图</span>':"")+'</h3><span class="mini">'+esc(plan.date||"")+'</span></div>';
+   h+='<div class="mini" style="margin-top:4px">'+plan.stations.length+' 站：'+plan.stations.map(function(st){return esc(st.name)}).join(" → ")+'</div>';
+   if(plan.note)h+='<div class="src">'+esc(plan.note)+'</div>';
+   if(open){
+    h+='<div style="height:10px"></div><div class="map" id="cmap"></div><div class="mini" style="margin-top:6px">与首页实时地图同源 · 点图钉可收藏该地点</div>'+detailSpotCardHTML();
+   }
+   h+='<div class="plan-actions">';
+   h+='<button class="btn sm ghost" type="button" onclick="togglePlanOpen(\''+esc(plan.id)+'\')">'+(open?"收起地图":"查看地图")+'</button>';
+   h+='<button class="btn sm '+(active?"ghost":"primary")+'" type="button" onclick="setActivePlan(\''+esc(plan.id)+'\')">'+(active?"取消私人地图":"设为私人地图")+'</button>';
+   h+='</div><div class="plan-actions">';
+   h+='<button class="btn sm ghost" type="button" onclick="sharePlanById(\''+esc(plan.id)+'\')">分享到微信 / QQ</button>';
+   h+='<button class="btn sm ghost" type="button" onclick="openPlanOnHomeMap(\''+esc(plan.id)+'\')">在首页地图查看</button>';
+   h+='<button class="btn sm ghost" type="button" onclick="deletePlan(\''+esc(plan.id)+'\')">删除</button>';
+   h+='</div></div>';
+  });
+ }
+ return h;
+}
+function render(){
+ var el=$("app"),h="";
+ var T=S.trip;
+ switch(S.screen){
+ /* ========== 首页 ========== */
+ case "home":
+  h+=hdr("Lumina 同行","多人短途出行 · 路线规划 · 私人地图");
+  h+='<div class="body">';
+  h+='<div class="homeCard" onclick="newTrip()"><h3>➕ 新建同行</h3><div class="dim">从一段群聊文字开始：解析需求 → 成员约束 → 方案比较 → 确认发布 → 分享给同行人</div></div>';
+  if(T&&T.versions.length){
+   h+='<div class="homeCard" onclick="nav(\'trip\')"><h3>'+(T.finished?"🧭 查看已结束的同行":"🧭 继续当前行程")+'</h3><div class="dim">'+(T.finished?"已结束 · ":"")+'当前版本 v'+T.versions.length+' · '+esc(T.date)+' · '+T.members.length+' 位同行人</div></div>';
+  }
+  var _sum=pocketActiveSummary();
+  h+='<div class="homeCard" onclick="if(window.LuminaV3UI)window.LuminaV3UI.open()"><h3>✨ 只问一句 · AI 多人决策（v3.0 实验）</h3><div class="dim">识别模糊时间与硬禁忌 · 多情景模拟排序 · 双方案地图对比与公平争取</div></div>';
+  h+='<div class="homeCard" onclick="openPocket(\'favorites\')"><h3>⭐ 我的私人地图</h3><div class="dim">'+esc(_sum.text)+' · 收藏与私人地图都在这里</div></div>';
+  h+='<div class="homeCard" onclick="openPocket(\'route\')"><h3>🗺️ 规划路线 · 出行计划</h3><div class="dim">收藏地点、自己排路线，记录为出行计划'+(P.plans.length?' · 已记录 '+P.plans.length+' 条':'')+'</div></div>';
+  h+='<div class="homeCard" onclick="nav(\'history\')"><h3>🕘 历史记录</h3><div class="dim">行程版本、回执与反馈</div></div>';
+  h+="</div>";
+  break;
+ /* ========== 1 收集 ========== */
+ case "collect":
+  h+=hdr("新建同行 · 收集需求","第 1 步 / 5 · 用户主动输入","home");
+  h+=stepper(1);
+  h+='<div class="body">';
+  h+='<div class="card"><h3>粘贴群聊里的出游消息</h3>';
+  h+='<div class="field"><textarea id="txt" placeholder="例如：这周六 4 个人，9 点出发……">'+esc(S.ui.inputText||DEMO_TEXT)+"</textarea>";
+  h+='<div class="src">原始文字仅保留在本机；确认后的最少字段才会进入行程。可删减无关内容后再解析。</div></div>';
+  h+='<button class="btn primary" onclick="doParse()">解析需求</button>';
+  h+='<div class="src" style="margin-top:8px">解析结果会逐项列出原文片段，确认后才写入行程；也可以直接手工填写。</div>';
+  h+="</div>";
+  if(S.ui.parsed&&S.ui.parsed.length){
+   h+='<div class="card"><h3>解析结果草案</h3>';
+   S.ui.parsed.forEach(function(f,i){
+    h+='<div class="kv"><span class="k">'+esc(f.label)+'</span><span class="v">'+esc(f.value)+
+     (f.need?' <span class="pill warnp">需确认</span>':"")+'<div class="src">原文片段：'+esc(f.raw)+"</div></span></div>"});
+   h+='<div class="sep"></div><button class="btn primary" onclick="applyParse()">逐项确认并继续</button></div>';
+  }
+  h+='<div class="card"><h3>想直接填写？</h3><div class="dim">直接 <a style="color:var(--primary);cursor:pointer" onclick="skipParse()">手工填写需求 →</a>，后面的步骤完全一致。</div></div>';
+  h+="</div>";
+  break;
+ /* ========== 2 确认 ========== */
+ case "confirm":{
+  h+=hdr("需求确认","第 2 步 / 5 · 每个字段可修改","collect");
+  h+=stepper(2);
+  h+='<div class="body">';
+  h+='<div class="card"><h3>共同行程条件</h3>';
+  h+='<div class="field"><label>日期（“这周六”已按本机时间推断，请确认）</label><input type="date" id="f_date" value="'+esc(T.date)+'"></div>';
+  h+='<div class="field"><label>出发时间</label><input type="time" id="f_start" value="'+min2hm(T.startMin)+'"></div>';
+  h+='<div class="field"><label>最晚返回集合点</label><input type="time" id="f_ret" value="'+min2hm(T.returnByMin)+'"></div>';
+  h+='<div class="field"><label>人均预算（元 · 上界）</label><input type="number" id="f_budget" value="'+(T.budgetFen/100)+'"></div>';
+  var _mt=T.meet;
+  h+='<div class="field"><label>集合点（自己填写，系统在地图上匹配）</label>';
+  h+='<div class="row" style="gap:8px"><input type="text" id="f_meet" maxlength="24" placeholder="例如：江滨公园 / 清远市图书馆" value="'+esc((_mt&&_mt.name)||"")+'" oninput="meetInputChanged()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();matchMeetPoint()}" style="flex:1"><button class="btn sm primary" type="button" style="flex:none;width:auto" onclick="matchMeetPoint()">匹配地点</button></div>';
+  h+='<div id="meetStatus" class="src'+(_mt?" meet-ok":"")+'">'+(_mt?('<span class="pill okp">已匹配</span> '+esc(_mt.name)+(_mt.address?" · "+esc(_mt.address):"")):"填写想集合的地方后点「匹配地点」，会在地图点位与高德地图里查找差不多的地方；没有匹配到会提示重新填写。")+'</div></div>';
+  h+='<div class="field"><label>整体禁忌（硬条件，来自“不爬山”）</label><div>'+ALL_TAGS.filter(function(t){return ["爬山","漂流"].indexOf(t)>=0}).map(function(tg){
+    return '<span class="chip'+(T.parsedExcl.indexOf(tg)>=0?" on danger":"")+'" onclick="toggleGlobalExcl(\''+tg+'\')">'+tg+"</span>"}).join("")+"</div>";
+  h+='<div class="src">否定词强度区分：“不 X”= 硬条件；“最好不 X”= 软偏好（进入成员偏好统计）。</div></div>';
+  h+='<div class="field"><label><span style="color:var(--accent)">已预约午餐 12:00–13:00（清远鸡美食村）</span></label><div class="row spread"><div class="dim">锁定项：重排时不会被删除或替换</div><button class="btn sm '+(T.lunchLocked?"ok":"ghost")+'" onclick="toggleLunch()">'+(T.lunchLocked?"已锁定":"未预约")+"</button></div></div>";
+  h+="</div>";
+  h+='<button class="btn primary" onclick="saveConfirm()">保存并设置同行人条件 →</button>';
+  h+="</div>";
+  break}
+ /* ========== 3 成员 ========== */
+ case "members":
+  h+=hdr("同行人条件","第 3 步 / 5 · 每人只能改本人的输入","confirm");
+  h+=stepper(3);
+  h+='<div class="body">';
+  var m0=S.trip.members;
+  m0.forEach(function(mb){
+   /* 同行人名字可直接修改：输入框失焦或回车即保存（最多 12 字，留空则保留原名） */
+   h+='<div class="member"><div class="mem-head"><input class="mem-name" type="text" maxlength="12" value="'+esc(mb.name)+'" placeholder="同行人名字" aria-label="同行人名字" onchange="setMember(\''+mb.id+'\',\'name\',this.value)">'+(mb.id==="A"?'<span class="pill hot">组织者</span>':"")+"</div>";
+   h+='<div class="row" style="margin-bottom:8px"><div style="flex:1"><label class="mini">本人最晚返回</label><input type="time" value="'+mb.ret+'" onchange="setMember(\''+mb.id+'\',\'ret\',this.value)"></div>';
+   h+='<div style="flex:1"><label class="mini">本人预算（元）</label><input type="number" value="'+(mb.budget/100)+'" onchange="setMember(\''+mb.id+'\',\'budget\',this.value)"></div></div>';
+   h+='<div class="mini" style="margin-bottom:4px">偏好（软条件 · 计入覆盖率）</div>'+spotChips(mb.id,"prefs",mb.prefs);
+   h+='<div class="mini" style="margin:4px 0">禁忌（硬条件 · 直接过滤）</div>'+spotChips(mb.id,"excl",mb.excl);
+   h+="</div>"});
+  var minRet=Math.min.apply(null,m0.map(function(m){return hm2min(m.ret)}));
+  var minBud=Math.min.apply(null,m0.map(function(m){return m.budget}));
+  h+='<div class="card"><div class="kv"><span class="k">共同时间窗</span><span class="v">'+min2hm(T.startMin)+" – "+min2hm(minRet)+"（取最严格成员）</span></div>";
+  h+='<div class="kv"><span class="k">预算约束</span><span class="v">人均费用上界 ≤ '+yuan(minBud)+"（取最低预算）</span></div>";
+  h+='<div class="kv"><span class="k">硬过滤</span><span class="v">'+(function(){var s=[];m0.forEach(function(m){(m.excl||[]).forEach(function(x){if(s.indexOf(x)<0)s.push(x)})});return s.length?s.join("、"):"无"})()+"（禁忌标签）</span></div></div>";
+  h+='<button class="btn primary" onclick="doSolve()">计算可行方案 →</button>';
+  h+='<div class="src" style="margin-top:8px">求解在设备本地完成：约束过滤 → 枚举 2–4 站有序路线 → 公平排序（0.40×平均覆盖率 + 0.30×最低覆盖率 − 0.20×交通占比 − 0.10×预算占比）。</div>';
+  h+="</div>";
+  break;
+ /* ========== 4 比较 ========== */
+ case "compare":{
+  h+=hdr("方案比较","第 4 步 / 5 · 数字均可追溯","members");
+  h+=stepper(4);
+  h+='<div class="body">';
+  var res=S.ui.solveResult;
+  if(!res||S.ui.solveDirty){h+='<div class="card"><div class="dim">条件已变化，请重新计算。</div><div class="sep"></div><button class="btn primary" onclick="doSolve()">重新计算 →</button></div>';break}
+  if(!res.routes.length){
+   h+='<div class="card"><h3>没有可行方案</h3><div class="dim">按约束过滤后无任何路线可行。不会自动放宽硬条件，请选择一项放宽：</div>';
+   h+='<div class="sep"></div><button class="btn ghost" onclick="nav(\'members\')">返回调整成员条件</button></div>';
+   h+='<div class="card"><div class="dim">已枚举 '+res.tried+" 条有序路线；硬条件：最晚返回 "+min2hm(S.trip.returnByMin)+"、人均 ≤ "+yuan(Math.min.apply(null,S.trip.members.map(function(m){return m.budget})))+"、禁忌标签过滤。</div></div>";
+   break}
+  res.routes.forEach(function(rt,idx){
+   var r=rt.r;
+   h+='<div class="routeCard'+(S.trip.selectedRoute===idx?" sel":"")+'" onclick="pickRoute('+idx+')">';
+   h+='<div class="row spread"><h3>'+(idx===0?"方案一 · 推荐":"方案二")+'</h3><span class="pill hot">评分 '+r.score.toFixed(3)+"</span></div>";
+   h+='<div class="metric"><span class="l">站点</span><span>'+rt.seq.map(function(id){return SPOTS[id].name.replace(/（.*）/,"")}).join(" → ")+"</span></div>";
+   h+='<div class="metric"><span class="l">预计返回（含 15 分钟缓冲）</span><span>'+min2hm(r.back)+"</span></div>";
+   h+='<div class="metric"><span class="l">人均费用上界</span><span>'+yuan(r.cost)+"</span></div>";
+   h+='<div class="metric"><span class="l">总交通时间</span><span>'+r.traffic+" 分钟（占比 "+Math.round(100*r.traffic/(S.trip.returnByMin-S.trip.startMin))+"%）</span></div>";
+   h+='<div class="metric"><span class="l">偏好覆盖</span><span>平均 '+Math.round(r.coverAvg*100)+"% · 最低成员 "+Math.round(r.coverMin*100)+"%</span></div>";
+   var tagsO=Object.keys(r.tagUnion);
+   h+='<div class="metric"><span class="l">覆盖标签</span><span class="dim">'+(tagsO.length?tagsO.join(" · "):"—")+"</span></div>";
+   h+='<div class="src">费用来源：地点卡标注的上界（合成）；时间来源：合成耗时矩阵；返回时刻 = 逐段累加交通/等候/停留 + 15 分钟返程缓冲。</div>';
+   h+="</div>"});
+  if(S.trip.selectedRoute!=null){
+   var sel=res.routes[S.trip.selectedRoute];
+   h+='<div class="card"><h3>地图与时间轴 · '+sel.seq.map(function(id){return SPOTS[id].name.replace(/（.*）/,"")}).join(" → ")+"</h3>";
+   h+='<div class="map" id="cmap"></div>';
+   h+='<div class="legend"><span>小地图与首页实时地图同源</span><span>点击图钉查看 / 收藏地点</span></div>';
+   h+=detailSpotCardHTML();
+   h+=timelineHTML(sel.r.timeline,{});
+   h+='<div class="sep"></div><button class="btn primary" onclick="gotoPublish()">确认该方案 →</button>';
+   h+='<div style="height:8px"></div><button class="btn ghost" onclick="openCurrentRouteOnHomeMap()">在首页实时地图查看这条路线 →</button>';
+   h+='<div style="height:8px"></div><button class="btn ghost" onclick="recordRouteAsPlan()">记录为出行计划</button>';
+   h+='</div>';
+  }else{
+   h+='<div class="dim" style="text-align:center">点击选择一个方案查看地图与时间轴</div>';
+  }
+  h+="</div>";
+  break}
+ /* ========== 5 发布 ========== */
+ case "publish":{
+  h+=hdr("确认发布","第 5 步 / 5 · 版本不可覆盖","compare");
+  h+=stepper(5);
+  h+='<div class="body">';
+  var sel=S.ui.solveResult.routes[S.trip.selectedRoute];
+  h+='<div class="card"><h3>发布预览</h3>';
+  h+='<div class="kv"><span class="k">行程版本</span><span class="v">v1（首个发布版本）</span></div>';
+  h+='<div class="kv"><span class="k">站点</span><span class="v">'+sel.seq.map(function(id){return SPOTS[id].name.replace(/（.*）/,"")}).join(" → ")+"</span></div>";
+  h+='<div class="kv"><span class="k">日期 / 集合</span><span class="v">'+esc(T.date)+" "+min2hm(T.startMin)+" · "+esc(meetName())+"</span></div>";
+  h+='<div class="kv"><span class="k">预计返回</span><span class="v">'+min2hm(sel.r.back)+"</span></div>";
+  h+='<div class="kv"><span class="k">接收人</span><span class="v">'+T.members.filter(function(m){return m.id!=="A"}).length+" 位同行人（发布后可分享到微信 / QQ）</span></div></div>";
+  h+='<div class="card"><div class="dim">发布后版本不可被普通重排覆盖；后续修改将以“草案 → 对比 → 再次确认”进行，旧版本始终保留。发布后可在行程页一键分享到微信、QQ 或其他应用。</div></div>';
+  h+='<button class="btn ok" onclick="publishV1()">确认并发布给 '+T.members.filter(function(m){return m.id!=="A"}).length+" 位同行人</button>";
+  h+='<div class="src" style="text-align:center;margin-top:8px">发布后可分享行程到微信 / QQ / 其他应用</div>';
+  h+='<div style="height:10px"></div><button class="btn ghost" onclick="nav(\'compare\')">返回比较</button>';
+  h+="</div>";
+  break}
+ /* ========== 行程 ========== */
+ case "trip":{
+  if(!T||!T.versions.length){nav("home");break}
+  var cur=T.versions[T.versions.length-1];
+  var isOld=T.versions.length>1;
+  h+=hdr((T.finished?"同行已结束 v":"当前行程 v")+T.versions.length+(T.finished?"":(cur.expired?"（已过期）":"（当前）")),esc(T.date)+" · 演示时钟 "+min2hm(T.nowMin),"home");
+  h+='<div class="body">';
+  h+='<div class="card"><h3>行程地图</h3><div class="map" id="cmap"></div>';
+  h+='<div class="legend"><span>小地图与首页实时地图同源</span><span>点击图钉查看 / 收藏地点</span></div>';
+  h+=detailSpotCardHTML();
+  h+='<div style="height:8px"></div><button class="btn ghost" type="button" onclick="openCurrentRouteOnHomeMap()">在首页实时地图查看行程路线 →</button></div>';
+  h+='<div class="card"><h3>时间轴（v'+T.versions.length+"）</h3>"+timelineHTML(cur.snapshot.stations,{doneSet:cur.snapshot.stations.filter(function(s){return s.done}).map(function(s){return s.id})})+"</div>";
+  /* 执行操作：同行结束后的只读收尾 / 进行中的打卡、变更与结束入口 */
+  if(T.finished){
+   h+='<div class="card"><h3>🏁 本次同行已结束</h3><div class="dim">结束时间：'+esc(T.finishedAt||"—")+' · 结束后不再推进打卡、变更与重排，时间轴与版本保持只读可查。</div>';
+   h+='<div class="sep"></div><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill okp">'+cur.snapshot.stations.length+' 站</span><span class="pill">发布 '+T.versions.length+' 个版本</span><span class="pill">反馈 '+T.feedback.length+' 条</span><span class="pill">同行人 '+T.members.length+' 人</span></div>';
+   h+='<div style="height:10px"></div><button class="btn ok" type="button" onclick="doShare()">分享本次行程到微信 / QQ / 其他应用</button>';
+   h+='<div style="height:8px"></div><div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" type="button" onclick="recordRouteAsPlan()">记录为出行计划</button><button class="btn ghost" style="flex:1" type="button" onclick="nav(\'feedback\')">反馈</button></div>';
+   h+='<div style="height:8px"></div><button class="btn ghost" type="button" onclick="nav(\'history\')">查看版本历史</button>';
+   h+='<div style="height:8px"></div><button class="btn primary" type="button" onclick="newTrip()">＋ 发起新的同行</button></div>';
+  }else{
+   var st0=cur.snapshot.stations[0];
+   h+='<div class="card"><h3>执行与变更</h3>';
+   if(!st0.done){
+    h+='<div class="row"><button class="btn primary" style="flex:1" onclick="completeFirst()">✓ 完成第一站（时钟推进到 12:00 午餐）</button></div>';
+   }else if(!T.lunchDone){
+    h+='<div class="row"><button class="btn primary" style="flex:1" onclick="finishLunch()">✓ 午餐结束（时钟推进到 13:00）</button></div>';
+   }
+   h+='<div class="sep"></div>';
+   if(T.changeDraft){
+    h+='<div class="dim" style="margin-bottom:8px">存在未决变更草案（'+esc(T.changeDraft.reason||"返程限制变更")+"），原 v"+(T.versions.length)+" 保持有效。</div>";
+    h+='<div class="row"><button class="btn primary" style="flex:1" onclick="nav(\'changeResult\')">查看变更对比</button></div><div style="height:8px"></div>';
+   }
+   h+='<div class="row"><button class="btn primary" style="flex:1" onclick="nav(\'change\')">发起变更（提前返程）</button></div>';
+   h+='<div style="height:8px"></div><button class="btn ok" type="button" onclick="doShare()">分享行程到微信 / QQ / 其他应用</button>';
+   h+='<div style="height:8px"></div><div class="row">';
+   h+='<button class="btn ghost" style="flex:1" type="button" onclick="recordRouteAsPlan()">记录为出行计划</button>';
+   h+='<button class="btn ghost" style="flex:1" type="button" onclick="nav(\'feedback\')">反馈</button>';
+   h+='<button class="btn ghost" style="flex:1" type="button" onclick="nav(\'history\')">版本历史</button></div>';
+   h+='<div class="sep"></div><button class="btn warn" type="button" onclick="finishTrip()">🏁 结束同行</button>';
+   h+='<div class="src" style="margin-top:6px">同行结束后不再打卡与变更，仍可查看时间轴、分享行程、反馈和记录出行计划。</div>';
+   h+="</div>";
+  }
+  h+='<div class="card"><h3>数据说明</h3><div class="dim">本页所有时间由“演示时钟”推进（真实出行中由用户打卡/时间触发）；耗时矩阵与费用均为合成样例，界面上逐项标注来源。</div></div>';
+  h+="</div>";
+  break}
+ /* ========== 变更输入 ========== */
+ case "change":{
+  h+=hdr("发起变更","新硬条件输入 · 原版本始终保留","trip");
+  h+='<div class="body">';
+  h+='<div class="card"><h3>谁的条件变了？</h3>';
+  h+='<div class="field"><label>成员</label><select id="chg_m">'+T.members.map(function(m){return '<option value="'+m.id+'"'+(m.id==="C"?" selected":"")+">"+esc(m.name)+"</option>"}).join("")+"</select></div>";
+  h+='<div class="field"><label>新的最晚返回时间</label><input type="time" id="chg_ret" value="16:00"></div>';
+  h+='<div class="field"><label>原因（可选，仅组织者可见摘要）</label><input id="chg_reason" placeholder="例如：家里有事需要提前回去" value="家里有事，需要提前回去"></div>';
+  h+='<div class="dim">对其他成员默认只显示“最晚返程提前”等必要信息，个人原因和原文保持私密。</div>';
+  h+='</div><button class="btn primary" onclick="doChange()">分析影响（最小改动重排）</button>';
+  h+="</div>";
+  break}
+ /* ========== 变更对比 ========== */
+ case "changeResult":{
+  h+=hdr("变更对比","草案 · 暂不覆盖 v"+(T.versions.length),"trip");
+  h+='<div class="body">';
+  var d=T.changeDraft;
+  if(!d){h+='<div class="card"><div class="dim">暂无变更草案。</div></div>';break}
+  var rp=d.replan;
+  /* 旧计划违反提示 */
+  h+='<div class="card"><h3>旧计划违反的新限制</h3>';
+  h+='<div class="kv"><span class="k">'+esc(d.memberName)+" 最晚返回</span><span class='v'>"+min2hm(d.newReturnBy)+"</span></div>";
+  h+='<div class="kv"><span class="k">旧计划预计返回</span><span class="v down">'+min2hm(rp.oldBack)+"（超时 "+(rp.oldBack-d.newReturnBy)+" 分钟）</span></div></div>";
+  var best=rp.best;
+  if(!best){
+   h+='<div class="card"><h3>无可行调整</h3><div class="dim">新限制与锁定项冲突。可选：直接返程，或解除某个锁定。</div></div>';
+   h+='<button class="btn ghost" onclick="cancelChange()">继续用原版</button>';break}
+  if(best.ops===0){
+   h+='<div class="card"><h3>无需改动</h3><div class="dim">原剩余路线仍满足新限制，预计 '+min2hm(best.r.back)+" 返回。可以不改计划。</div></div>";
+   h+='<button class="btn ghost" onclick="cancelChange()">继续用原版</button>';break}
+  /* 差异三栏 */
+  h+='<div class="card"><h3>差异（相对 v'+T.versions.length+"）</h3>";
+  var keepIds=rp.pending.map(function(s){return s.id}).filter(function(id){return best.seq.indexOf(id)>=0});
+  var removed=rp.pending.map(function(s){return s.id}).filter(function(id){return best.seq.indexOf(id)<0});
+  var replaced=[];
+  best.seq.forEach(function(id){if(rp.pendingIds.indexOf(id)<0&&keepIds.indexOf(id)<0)replaced.push(id)});
+  function stName(id){return SPOTS[id].name.replace(/（.*）/,"")}
+  h+='<div class="diff3">';
+  h+='<div class="dcol"><h5 style="color:var(--ok)">保留</h5><div class="dim">';
+  rp.prefix.forEach(function(s){h+="· "+stName(s.id)+"（已完成）<br>"});
+  if(T.lunchLocked&&!rp.prefix.some(function(s){return s.id===3}))h+="· 清远鸡美食村（预约锁定）<br>";
+  keepIds.forEach(function(id){h+="· "+stName(id)+"<br>"});
+  h+='</div></div>';
+  h+='<div class="dcol"><h5 style="color:var(--primary)">替换</h5><div class="dim">';
+  if(replaced.length){
+   best.seq.forEach(function(id,j){var old=rp.pending[j];if(old&&old.id!==id)h+="· "+stName(old.id)+" → "+stName(id)+"<br>"});
+  }else h+="—";
+  h+='</div></div>';
+  h+='<div class="dcol"><h5 style="color:var(--warn)">移除</h5><div class="dim">';
+  removed.forEach(function(id){h+="· "+stName(id)+"<br>"});if(!removed.length)h+="—";
+  h+="</div></div></div>";
+  h+='<div class="kv"><span class="k">新方案预计返回</span><span class="v up">'+min2hm(best.r.back)+"（余量 "+(d.newReturnBy-best.r.back)+" 分钟）</span></div>";
+  h+='<div class="kv"><span class="k">相比旧计划</span><span class="v">提前 '+(rp.oldBack-best.r.back)+' 分钟</span></div>';
+  h+='<div class="kv"><span class="k">改动</span><span class="v">'+(best.ops)+" 站 · 时刻偏移合计 "+best.shift+" 分钟</span></div>";
+  h+='<div class="src">重排顺序：先保证新硬条件 → 保留已完成/预约项 → 优先少改站、少改时刻。锁定项冲突数为 0。</div>';
+  h+='<div class="sep"></div><h3>新时间轴草案</h3>'+timelineHTML(best.r.timeline,{extraKeep:rp.prefix});
+  h+="</div>";
+  h+='<div class="row"><button class="btn ok" style="flex:1" onclick="publishV2()">确认并发布给 '+T.members.filter(function(m){return m.id!=="A"}).length+" 位同行人</button></div>";
+  h+='<div style="height:8px"></div><button class="btn ghost" onclick="cancelChange()">继续用原版（取消草案，v'+T.versions.length+" 保持有效）</button>";
+  h+="</div>";
+  break}
+ /* ========== 反馈 ========== */
+ case "feedback":{
+  h+=hdr("行程反馈","反馈与版本关联，可删除","trip");
+  h+='<div class="body">';
+  var curV=T.versions[T.versions.length-1];
+  h+='<div class="card"><h3>对 v'+T.versions.length+" 变更的评价</h3>";
+  h+='<div class="field"><label>成员</label><select id="fb_m">'+T.members.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+"</option>"}).join("")+"</select></div>";
+  h+='<div class="field"><label>这次修改可接受吗？</label><div id="fb_accept">'+
+   ['可接受','勉强','不接受'].map(function(x,i){return '<span class="chip" data-v="'+x+'" onclick="pickAccept(this)">'+x+"</span>"}).join("")+"</div></div>";
+  h+='<div class="field"><label>原因</label><div id="fb_reason">'+REASONS.map(function(x){return '<span class="chip" data-v="'+x+'" onclick="pickReason(this)">'+x+"</span>"}).join("")+"</div></div>";
+  h+='<button class="btn primary" onclick="saveFeedback()">提交反馈</button>';
+  h+='<div class="src">反馈不改变已发布版本；本次不满意的原因经确认后可用于下一份草案。允许删除（点击下方条目）。</div></div>';
+  if(T.feedback.length){
+   h+='<div class="card"><h3>已提交反馈（'+T.feedback.length+"）</h3>";
+   T.feedback.forEach(function(fb,i){
+    h+='<div class="kv"><span class="k">'+esc(fb.member)+" · v"+fb.version+'</span><span class="v">'+esc(fb.accept)+(fb.reason?" · "+esc(fb.reason):"")+
+     ' <a style="color:var(--warn);cursor:pointer" onclick="delFeedback('+i+')">删除</a></span></div>'});
+   h+="</div>"}
+  h+="</div>";
+  break}
+ /* ========== 历史 ========== */
+ case "history":{
+  h+=hdr("历史记录","版本不可覆盖 · 回执与反馈","home");
+  h+='<div class="body">';
+  if(!T||!T.versions.length){h+='<div class="card"><div class="dim">暂无行程。从“新建同行”开始。</div></div>';break}
+  T.versions.slice().reverse().forEach(function(v){
+   var idx=T.versions.indexOf(v);
+   h+='<div class="card"><div class="row spread"><h3 style="margin:0">v'+v.version+(v.expired?' <span class="pill warnp">已过期</span>':' <span class="pill okp">当前</span>')+"</h3>";
+   h+='<span class="mini">发布于 '+esc(v.publishedAt)+"</span></div>";
+   h+='<div class="kv"><span class="k">站点</span><span class="v">'+v.snapshot.stations.map(function(s){return SPOTS[s.id].name.replace(/（.*）/,"")}).join(" → ")+"</span></div>";
+   h+='<div class="kv"><span class="k">预计返回</span><span class="v">'+min2hm(v.snapshot.back)+"</span></div>";
+   var acks=v.acks||[];
+   h+='<div class="kv"><span class="k">回执</span><span class="v">'+acks.length+" / "+T.members.length+" 已确认</span></div>";
+   if(acks.length)h+='<div class="mini">'+acks.map(function(a){return esc(a)}).join("、")+" 已确认</div>";
+   if(!v.expired){
+    h+='<div class="sep"></div><div class="mini" style="margin-bottom:6px">模拟同行人查看新版本：</div><div class="row">';
+    T.members.filter(function(m){return m.id!=="A"&&acks.indexOf(m.name)<0}).forEach(function(m){
+     h+='<button class="btn sm ghost" style="margin-right:6px" onclick="ack(\''+m.name+'\')">'+esc(m.name)+" 确认收到</button>"});
+    if(acks.length>=T.members.length-1)h+='<span class="pill okp">全员回执（仅显示已确认人数，未收到不显示同意）</span>';
+    h+="</div>"}
+   h+="</div>"});
+  h+='<div class="card"><h3>清空</h3><button class="btn warn" onclick="resetAll()">删除本机全部行程数据</button><div class="src" style="margin-top:6px">清除本机保存的同行行程、反馈与缓存；收藏与出行计划保存在私人地图里，不会受影响。</div></div>';
+  h+="</div>";
+  break}
+ /* ========== 私人地图：收藏 / 路线规划 / 出行计划 ========== */
+ case "pocket":
+  h+=hdr("私人地图","收藏地点 · 自己规划路线 · 记录出行计划","home");
+  h+='<div class="body">'+pocketScreenHTML()+'</div>';
+  break;
+ }
+ el.innerHTML=h;
+ if(S.screen==="home"&&window.Lumina36Boot&&typeof window.Lumina36Boot.refreshHome==="function"){
+  try{window.Lumina36Boot.refreshHome();}catch(e){}
+ }
+ /* 渲染后处理：小地图（高德真地图，失败回退画布） */
+ var mapStations=null;
+ if(S.screen==="compare"&&T&&T.selectedRoute!=null&&S.ui.solveResult&&S.ui.solveResult.routes[S.trip.selectedRoute]){
+  mapStations=withMeetStations(seqStations(S.ui.solveResult.routes[S.trip.selectedRoute].seq));
+ }
+ if(S.screen==="trip"&&T&&T.versions.length){
+  mapStations=withMeetStations(seqStations(T.versions[T.versions.length-1].snapshot.stations.map(function(x){return x.id})));
+ }
+ if(S.screen==="pocket"){
+  if(P.pocketTab==="route"&&P.draft.length)mapStations=P.draft.slice();
+  else if(P.pocketTab==="plans"&&S.ui.openPlanId){var _pl=pocketPlanById(S.ui.openPlanId);if(_pl)mapStations=_pl.stations.slice();}
+ }
+ var mapEl=document.getElementById("cmap");
+ if(mapEl&&mapStations&&mapStations.length)renderMiniMap(mapEl,mapStations,S.ui.detailSpot);
+}
+function timelineHTML(tl,opts){
+ opts=opts||{};
+ var doneSet=opts.doneSet||[];
+ var h='<div class="tl" style="margin-top:10px">';
+ tl.forEach(function(item,i){
+  var sp=SPOTS[item.id];
+  var cls=doneSet.indexOf(item.id)>=0?"done":(sp.lunch&&S.trip&&S.trip.lunchDone?"done":(sp.lunch?"lock":""));
+  var extra="";
+  if(item.wait>0)extra="（提前到达，等候 "+item.wait+" 分钟至预约时段）";
+  h+='<div class="st '+cls+'"><div class="tm">'+min2hm(item.arrive)+" – "+min2hm(item.depart)+
+   (sp.lunch?" · 预约锁定":"")+"</div><div>"+esc(sp.name)+"</div>";
+  if(sp.stay)h+='<div class="mini">停留 '+sp.stay+" 分钟 · 人均 "+yuan(sp.cost)+" · 标签 "+sp.tags.join("/")+"</div>";
+  if(extra)h+='<div class="mini">'+extra+"</div>";
+  h+='<div class="src">来源：'+esc(sp.src)+"</div></div>"});
+ h+="</div>";
+ return h}
+
+/* ---------- 动作 ---------- */
+function doParse(){
+ var t=($("txt").value||"").trim();
+ S.ui.inputText=t;
+ if(!t){toast("请先粘贴或输入文字");return}
+ S.ui.parsed=parseText(t);save();render()}
+function skipParse(){S.ui.parsed=null;S.screen="confirm";save();render()}
+function applyParse(){
+ /* 把解析草案写入表单默认值（用户仍可在确认页逐项修改） */
+ (S.ui.parsed||[]).forEach(function(f){
+  if(f.field==="start"){var v=f.value.split("（")[0];if(/^\d{1,2}:\d{2}$/.test(v))S.trip.startMin=hm2min(v)}
+  if(f.field==="returnBy"){var v=f.value.split("（")[0];if(/^\d{1,2}:\d{2}$/.test(v))S.trip.returnByMin=hm2min(v)}
+ });
+ S.screen="confirm";save();render()}
+function toggleGlobalExcl(tag){
+ var i=S.trip.parsedExcl.indexOf(tag);
+ if(i>=0)S.trip.parsedExcl.splice(i,1);else S.trip.parsedExcl.push(tag);S.ui.solveDirty=true;save();render()}
+function toggleLunch(){S.trip.lunchLocked=!S.trip.lunchLocked;S.ui.solveDirty=true;save();render()}
+function saveConfirm(){
+ var T=S.trip;
+ T.date=$("f_date").value||T.date;
+ T.startMin=hm2min($("f_start").value||"09:00");
+ T.returnByMin=hm2min($("f_ret").value||"17:00");
+ T.budgetFen=Math.round((+$("f_budget").value||150)*100);
+ /* 集合点：必须是用户填写并在“匹配地点”中核对过的真实地点；未匹配时先自动匹配一次，仍失败则留在本页重填 */
+ var meetInput=$("f_meet");
+ var meetQ=String((meetInput&&meetInput.value)||"").trim();
+ if(!meetQ){toast("请填写集合点");return;}
+ if(!T.meet||T.meet.name!==meetQ){
+  matchMeetPoint(true).then(function(ok){
+   if(!ok){toast("集合点没有匹配到，请重新填写");return;}
+   afterConfirmFields();
+  });
+  return;
+ }
+ afterConfirmFields();
+}
+function afterConfirmFields(){
+ var T=S.trip;
+ /* 整体禁忌并入组织者与演示成员 C 的硬条件（演示场景：有人不爬山） */
+ if(T.parsedExcl.indexOf("爬山")>=0){
+  var c=T.members.filter(function(m){return m.id==="C"})[0];
+  if(c&&c.excl.indexOf("爬山")<0)c.excl.push("爬山");
+ }
+ S.ui.solveDirty=true;
+ nav("members");
+}
+function doSolve(){
+ var T=S.trip;
+ var minRet=Math.min.apply(null,T.members.map(function(m){return hm2min(m.ret)}));
+ var ctx={startMin:T.startMin,returnByMin:minRet,
+  maxBudgetFen:Math.min.apply(null,T.members.map(function(m){return m.budget})),
+  lunchLocked:T.lunchLocked,members:T.members};
+ S.ui.solveResult=solve(ctx);
+ S.ui.solveDirty=false;S.ui.detailSpot=null;T.selectedRoute=S.ui.solveResult.routes.length?0:null;
+ S.screen="compare";save();render()}
+function pickRoute(i){S.trip.selectedRoute=i;save();render()}
+function gotoPublish(){if(S.trip.selectedRoute==null){toast("请先选择方案");return}nav("publish")}
+function publishV1(){
+ var T=S.trip;
+  var sel=S.ui.solveResult.routes[T.selectedRoute];
+  var stations=sel.r.timeline.map(function(t){return {id:t.id,arrive:t.arrive,wait:t.wait,depart:t.depart,done:false,locked:SPOTS[t.id].lunch}});
+ T.versions.push({version:1,proposalId:"p1",publishedAt:new Date().toLocaleString("zh-CN",{hour12:false}),
+  snapshot:{stations:stations,back:sel.r.back,cost:sel.r.cost,traffic:sel.r.traffic},
+  acks:["我（组织者）"]});
+ T.nowMin=T.startMin;
+ S.screen="trip";save();render();toast("已发布 v1，同行人可查看")}
+function finishTrip(){
+ var T=S.trip;if(!T||!T.versions.length){toast("还没有已发布的行程");return;}
+ if(T.finished){toast("本次同行已经结束");return;}
+ if(!confirm("结束本次同行？结束后不再推进打卡与变更，仍可查看时间轴、分享行程和记录出行计划。"))return;
+ T.finished=true;T.finishedAt=new Date().toLocaleString("zh-CN",{hour12:false});
+ T.changeDraft=null;
+ save();render();toast("本次同行已结束，辛苦了")}
+function completeFirst(){
+ var T=S.trip;var cur=T.versions[T.versions.length-1];
+ var st=cur.snapshot.stations[0];st.done=true;
+ cur.doneSet=cur.doneSet||[];cur.doneSet.push(st.id);
+ T.nowMin=LUNCH_START;save();render();toast("第一站已完成，时钟推进到 12:00")}
+function finishLunch(){
+ var T=S.trip;T.lunchDone=true;T.nowMin=LUNCH_END;
+ var cur=T.versions[T.versions.length-1];
+ cur.doneSet=cur.doneSet||[];
+ if(cur.doneSet.indexOf(3)<0)cur.doneSet.push(3);
+ var lunch=cur.snapshot.stations.filter(function(s){return s.id===3})[0];
+ if(lunch){lunch.done=true}
+ save();render();toast("午餐结束，时钟推进到 13:00")}
+function doChange(){
+ var T=S.trip;
+ var mid=$("chg_m").value,ret=$("chg_ret").value||"16:00",reason=$("chg_reason").value||"";
+ if(!T||!T.versions.length){toast("还没有已发布的行程");return;}
+ var mb=T.members.filter(function(m){return m.id===mid})[0];
+ if(!mb){toast("未找到该成员");return;}
+ var newRet=hm2min(ret),oldRet=mb.ret;
+ mb.ret=ret;
+ var rp=replan(T,newRet);
+ if(!rp){toast("无法生成变更草案");return;}
+ T.changeDraft={memberId:mid,memberName:mb.name,oldRet:oldRet,newReturnBy:newRet,reason:reason,replan:rp,inputRevision:(T.inputRevision||0)+1};
+ S.screen="changeResult";save();render()}
+function publishV2(){
+ var T=S.trip;var d=T.changeDraft;if(!d)return;
+ var best=d.replan.best;
+ var stations=[];
+ /* 前缀（已完成） */
+ d.replan.prefix.forEach(function(s){stations.push({id:s.id,arrive:s.arrive,wait:0,depart:s.depart,done:true,locked:s.locked})});
+ best.r.timeline.forEach(function(t){
+  if(stations.some(function(s){return s.id===t.id}))return;
+  stations.push({id:t.id,arrive:t.arrive,wait:t.wait,depart:t.depart,done:false,locked:SPOTS[t.id].lunch})});
+ T.versions.push({version:T.versions.length+1,proposalId:"p"+(T.versions.length+1),
+  publishedAt:new Date().toLocaleString("zh-CN",{hour12:false}),
+  snapshot:{stations:stations,back:best.r.back,cost:best.r.cost,traffic:best.r.traffic},
+  acks:["我（组织者）"],diff:{keep:keepIdsOf(d),replaced:replacedOf(d),removed:removedOf(d)}});
+ T.versions.forEach(function(v,i){if(i<T.versions.length-1)v.expired=true});
+ T.changeDraft=null;T.lunchDone=true;
+ S.screen="trip";save();render();toast("已发布 v"+T.versions.length)}
+function keepIdsOf(d){var pid=d.replan.pendingIds;return pid.filter(function(id){return d.replan.best.seq.indexOf(id)>=0})}
+function removedOf(d){var pid=d.replan.pendingIds;return pid.filter(function(id){return d.replan.best.seq.indexOf(id)<0})}
+function replacedOf(d){var keep=keepIdsOf(d),rem=removedOf(d);
+ return d.replan.best.seq.filter(function(id){
+  return keep.indexOf(id)<0&&rem.indexOf(id)<0&&d.replan.prefix.every(function(s){return s.id!==id})})
+  .map(function(id){return {to:id}})}
+function cancelChange(){
+ var T=S.trip;
+ if(T.changeDraft){
+  /* 取消：恢复该成员原限制（演示：撤销草案，输入修订号仍递增） */
+  var mb=T.members.filter(function(m){return m.id===T.changeDraft.memberId})[0];
+  if(mb)mb.ret=T.changeDraft.oldRet||mb.ret;
+  T.changeDraft=null;toast("草案已取消，原版本继续有效")}
+ save();nav("trip")}
+function ack(name){T=S.trip;var cur=T.versions[T.versions.length-1];
+ cur.acks=cur.acks||[];if(cur.acks.indexOf(name)<0)cur.acks.push(name);
+ save();render();toast(esc(name)+" 已确认收到 v"+cur.version)}
+var fbAccept=null,fbReason=null;
+function pickAccept(el){fbAccept=el.getAttribute("data-v");
+ var box=$("fb_accept");Array.prototype.forEach.call(box.children,function(c){c.className="chip"+(c===el?" on":"")})}
+function pickReason(el){fbReason=el.getAttribute("data-v");
+ var box=$("fb_reason");Array.prototype.forEach.call(box.children,function(c){c.className="chip"+(c===el?" on":"")})}
+function saveFeedback(){
+ if(!fbAccept){toast("请先选择评价");return}
+ var T=S.trip;
+ T.feedback.push({member:T.members.filter(function(m){return m.id===$("fb_m").value})[0].name,
+  accept:fbAccept,reason:fbReason||"",version:T.versions.length,
+  at:new Date().toLocaleTimeString("zh-CN",{hour12:false})});
+ fbAccept=fbReason=null;save();render();toast("反馈已记录（不改变已发布版本）")}
+function delFeedback(i){T=S.trip;T.feedback.splice(i,1);save();render()}
+function currentRouteStations(){
+ var T=S.trip;if(!T)return null;
+ if(S.screen==="compare"&&T.selectedRoute!=null&&S.ui.solveResult&&S.ui.solveResult.routes[T.selectedRoute]){
+  return withMeetStations(seqStations(S.ui.solveResult.routes[T.selectedRoute].seq));
+ }
+ if(S.screen==="trip"&&T.versions.length){
+  return withMeetStations(seqStations(T.versions[T.versions.length-1].snapshot.stations.map(function(x){return x.id})));
+ }
+ return null;
+}
+function openCurrentRouteOnHomeMap(){
+ var st=currentRouteStations();
+ if(!st||!st.length){toast("暂无路线可查看");return;}
+ openHomeMap(st,"Lumina 同行路线");
+}
+function recordRouteAsPlan(){
+ var st=currentRouteStations();
+ if(!st||st.length<2){toast("暂无可用路线，请先生成或选择一个方案");return;}
+ var T=S.trip;
+ var name=(S.screen==="trip"&&T&&T.versions.length)?("同行行程 v"+T.versions.length+" "+(T.date||"")):("同行方案 "+(T&&T.date?T.date:""));
+ var plan={id:"pl"+Date.now(),name:name.trim(),date:(T&&T.date)||nextSaturday(),note:"由 Lumina 同行方案记录",createdAt:Date.now(),stations:st.map(function(x){return {key:x.key,name:x.name,lng:x.lng,lat:x.lat,address:x.address||""}})};
+ P.plans.unshift(plan);
+ savePocket();
+ toast("已记录为出行计划，可在「私人地图 → 出行计划」设为私人地图");
+ render();
+}
+function doShare(){
+ var T=S.trip;if(!T||!T.versions.length){toast("暂无行程可分享");return;}
+ var cur=T.versions[T.versions.length-1];
+ var lines=["【Lumina 同行 · 行程 v"+cur.version+"】"];
+ lines.push(T.date+" · "+meetName()+" "+min2hm(T.startMin)+" 集合");
+ cur.snapshot.stations.forEach(function(s,i){
+  lines.push((i+1)+". "+min2hm(s.arrive)+"–"+min2hm(s.depart)+" "+SPOTS[s.id].name.replace(/（.*）/,""))});
+ lines.push("预计 "+min2hm(cur.snapshot.back)+" 前返回集合点（"+meetName()+"）");
+ lines.push("");
+ lines.push("来自「清远社区共享地图 · Lumina 同行」");
+ openShare((T.finished?"分享已结束的行程 · ":"分享行程规划 · ")+"v"+cur.version,lines.join("\n"));
+}
+function resetAll(){
+ if(!confirm("删除本机全部行程数据？此操作不可恢复。"))return;
+ S.trip=null;S.ui={};S.screen="home";
+ try{localStorage.removeItem("lumina_state")}catch(e){}
+ save();render()}
+
+/* ---------- 启动 ---------- */
+loadPocket();
+loadHomeSpots();
+load();
+if(!S.trip||typeof S.trip!=="object")S.trip=null;
+if(S.screen==="trip"&&(!S.trip||!S.trip.versions||!S.trip.versions.length))S.screen="home";
+if(S.screen==="publish"&&(!S.trip||!S.ui||!S.ui.solveResult))S.screen="home";
+if(S.screen==="compare"&&(!S.trip||!S.ui||!S.ui.solveResult))S.screen="members";
+if(["home","collect","confirm","members","compare","publish","trip","change","changeResult","feedback","history","pocket"].indexOf(S.screen)<0)S.screen="home";
+render();
+/* 主站通过原生桥调用：打开 Lumina 同行指定页面 */
+window.QYLuminaGo=function(screen){
+ if(screen==="pocket"||screen==="favorites"){openPocket("favorites");return "ok";}
+ if(screen==="route"||screen==="plans"){openPocket(screen);return "ok";}
+ if(screen==="trip"&&S.trip&&S.trip.versions&&S.trip.versions.length){nav("trip");return "ok";}
+ nav("home");return "ok";
+};
+/* 原生调用：主站改了收藏 / 出行计划或同步了首页点位 → 静默重读数据（不重绘，避免打断输入） */
+window.QYLuminaRefresh=function(){try{loadPocket();loadHomeSpots();}catch(e){}};
+/* 原生切回 Lumina Tab 时调用：重读数据并刷新首页 / 私人地图；行程进行中的页面保留现场 */
+window.QYLuminaOnShow=function(){
+ try{
+  if(window.__qyEnsureLuminaAmap)window.__qyEnsureLuminaAmap();
+  loadPocket();loadHomeSpots();
+  if(S.screen==="home"||S.screen==="pocket")render();
+ }catch(e){}
+};
+</script>
+<script src="lumina-v3-engine.js"></script>
+<script src="lumina-v3-ui.js"></script>
+<!-- v3.6 扩展层：shared（契约/开关/存储/host）→ 各模块 → boot（入口接线）。加载顺序固定。 -->
+<link rel="stylesheet" href="extensions/shared/styles.css">
+<script>window.Lumina36FixtureMatrixEdges = {"version":"fixture-matrix-v1","mode":"drive","coordinateSystem":"GCJ-02","latLngOrder":"lat,lng","nodes":{"M":{"name":"集合点（虚构）","lat":23.6818,"lng":113.056},"A":{"name":"江滨拍照点（虚构）","lat":23.6901,"lng":113.0612},"B":{"name":"老街咖啡（虚构）","lat":23.6755,"lng":113.048},"C":{"name":"山顶步道口（虚构）","lat":23.6688,"lng":113.072}},"directedSeconds":{"M->A":480,"A->M":540,"M->B":360,"B->M":360,"A->B":601,"B->A":840,"B->C":720,"C->B":720,"M->C":900,"C->M":960},"overrides":{"A->B":{"note":"跨江桥绕行","kind":"detour"},"B->A":{"note":"单行路反向绕行","kind":"oneway"},"C->B":{"note":"行人禁行（drive 模式不可达）","kind":"banned"}},"missingEdges":["C->A","A->C"]};</script>
+<script src="extensions/shared/contracts.js"></script>
+<script src="extensions/shared/store.js"></script>
+<script src="extensions/shared/flags.js"></script>
+<script src="extensions/shared/host.js"></script>
+<script src="extensions/v31/redact.js"></script>
+<script src="extensions/v31/import.js"></script>
+<script src="extensions/v31/capture.js"></script>
+<script src="extensions/v31/review.js"></script>
+<script src="extensions/v32/sync.js"></script>
+<script src="extensions/v32/client.js"></script>
+<script src="extensions/v32/room-view.js"></script>
+<script src="extensions/v33/provider.js"></script>
+<script src="extensions/v33/cache.js"></script>
+<script src="extensions/v33/matrix.js"></script>
+<script src="extensions/v33/edge-editor.js"></script>
+<script src="extensions/v34/risk.js"></script>
+<script src="extensions/v34/timeline.js"></script>
+<script src="extensions/v34/session.js"></script>
+<script src="extensions/v34/proposal.js"></script>
+<script src="extensions/v35/memory.js"></script>
+<script src="extensions/v35/confidence.js"></script>
+<script src="extensions/v35/preferences.js"></script>
+<script src="extensions/v35/review.js"></script>
+<script src="extensions/v36/protocol.js"></script>
+<script src="extensions/v36/device-hub.js"></script>
+<script src="extensions/v36/watch-preview.js"></script>
+<script src="extensions/boot.js"></script>
+</body>
+</html>

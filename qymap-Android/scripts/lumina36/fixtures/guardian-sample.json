@@ -1,0 +1,14 @@
+{
+  "_comment": "守护模块固定样例（fixture）：最晚 16:00（960 分）返回；原预计 15:55（955 分）返回；新增 23 分钟延误后预计 16:18（978 分）。超时 = 978 - 960 = 18 分钟。所有数据为虚构演示。",
+  "schemaVersion": 1,
+  "tripId": "demo-36",
+  "source": "fixture",
+  "timeZone": "Asia/Shanghai",
+  "returnByMin": 960,
+  "expectedReturnMinBefore": 955,
+  "delayMin": 23,
+  "expectedReturnMinAfter": 978,
+  "overtimeMin": 18,
+  "riskThresholds": { "highBelowMin": 0, "mediumAboveMin": 15 },
+  "debugClockNowMin": 890
+}

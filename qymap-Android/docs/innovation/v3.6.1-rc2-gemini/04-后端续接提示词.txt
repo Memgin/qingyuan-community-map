@@ -1,0 +1,1 @@
+当前工作区应为 C:/Users/linmi/Desktop/map。请读取 qymap-Android/docs/innovation/v3.6.1-rc2-gemini/ 的 01 第3节、02 和最新进度，专门完成 functions/_lib/api.js、functions/_lib/lumina 与 migrations 的后端工作。核对手机端 v32 的身份、消息和版本契约。实现定向问答、版本条件更新、原子提交、幂等重试、可恢复同步及隐私过滤。在隔离存储适配器上运行并发及失败注入测试。禁止生产部署和线上迁移。不要在 qymap-Android 下另建后端。记录客户端仍需调整的接口和未验证项。

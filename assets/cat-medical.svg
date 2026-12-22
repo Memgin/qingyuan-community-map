@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyM" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5F7F3"/>
+      <stop offset="100%" stop-color="#E1EFEA"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#skyM)"/>
+  <!-- 柔和晨阳与峰林剪影 -->
+  <circle cx="176" cy="98" r="32" fill="#EBC08B" opacity=".82"/>
+  <path d="M0 305 Q120 205 240 265 T520 245 T800 270 V450 H0 Z" fill="#CBE0D9"/>
+  <path d="M0 335 Q180 285 380 310 T800 295 V450 H0 Z" fill="#9BC0B4"/>
+  <!-- 社区草坪与步道 -->
+  <path d="M0 355 Q400 336 800 355 V450 H0 Z" fill="#6F9F91"/>
+  <path d="M350 450 L376 346 H424 L450 450 Z" fill="#F6F5F0"/>
+  <!-- 现代清雅社区医院主楼 -->
+  <rect x="215" y="168" width="370" height="182" rx="14" fill="#FFFFFF" stroke="#1B5E55" stroke-width="2.5"/>
+  <!-- 左翼 -->
+  <rect x="135" y="218" width="90" height="132" rx="10" fill="#F6F5F0" stroke="#1B5E55" stroke-width="2.5"/>
+  <!-- 右翼 -->
+  <rect x="575" y="218" width="90" height="132" rx="10" fill="#F6F5F0" stroke="#1B5E55" stroke-width="2.5"/>
+  <!-- 顶部松青檐口 -->
+  <rect x="206" y="156" width="388" height="18" rx="9" fill="#1B5E55"/>
+  <!-- 居中克制医疗十字圆徽 -->
+  <circle cx="400" cy="136" r="28" fill="#FAF9F5" stroke="#1B5E55" stroke-width="2.5"/>
+  <rect x="394" y="121" width="12" height="30" rx="3" fill="#C65D3B"/>
+  <rect x="385" y="130" width="30" height="12" rx="3" fill="#C65D3B"/>
+  <!-- 窗户网格 -->
+  <g fill="#D7EAE4" stroke="#1B5E55" stroke-width="2">
+    <rect x="246" y="196" width="52" height="38" rx="6"/>
+    <rect x="318" y="196" width="52" height="38" rx="6"/>
+    <rect x="430" y="196" width="52" height="38" rx="6"/>
+    <rect x="502" y="196" width="52" height="38" rx="6"/>
+    <rect x="246" y="254" width="52" height="38" rx="6"/>
+    <rect x="502" y="254" width="52" height="38" rx="6"/>
+    <rect x="158" y="246" width="44" height="36" rx="6"/>
+    <rect x="598" y="246" width="44" height="36" rx="6"/>
+  </g>
+  <!-- 主入口雨棚与玻璃门 -->
+  <rect x="352" y="264" width="96" height="86" rx="10" fill="#1B5E55"/>
+  <rect x="372" y="282" width="56" height="68" rx="6" fill="#E8F3EF"/>
+  <line x1="400" y1="282" x2="400" y2="350" stroke="#1B5E55" stroke-width="2"/>
+  <rect x="340" y="256" width="120" height="12" rx="6" fill="#2A7569"/>
+  <!-- 两侧树荫 -->
+  <circle cx="96" cy="300" r="36" fill="#1B5E55"/>
+  <circle cx="122" cy="316" r="24" fill="#2F7E72"/>
+  <rect x="92" y="330" width="8" height="32" fill="#465D56"/>
+  <circle cx="704" cy="300" r="36" fill="#1B5E55"/>
+  <circle cx="678" cy="316" r="24" fill="#2F7E72"/>
+  <rect x="700" y="330" width="8" height="32" fill="#465D56"/>
+</svg>

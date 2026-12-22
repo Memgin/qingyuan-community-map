@@ -1,0 +1,496 @@
+/* =====================================================================
+ * Lumina 同行 v3.8.0 ——「北江青岚」统一设计系统样式表
+ * 暖石灰纸底 + 北江松青主色 + 暖赤陶功能强调 + 1.75px 线性 SVG 图标 + 细线留白
+ * ===================================================================== */
+
+.ext36-root {
+  --ext36-bg: #f6f5f0;
+  --ext36-surface: #ffffff;
+  --ext36-surface-2: #efece4;
+  --ext36-primary: #1b5e55;
+  --ext36-primary-deep: #13463f;
+  --ext36-primary-soft: rgba(27, 94, 85, 0.09);
+  --ext36-accent: #c65d3b;
+  --ext36-accent-soft: rgba(198, 93, 59, 0.11);
+  --ext36-warn: #c0392b;
+  --ext36-card: #ffffff;
+  --ext36-line: rgba(24, 32, 30, 0.09);
+  --ext36-line-strong: rgba(24, 32, 30, 0.16);
+  --ext36-text: #18201e;
+  --ext36-text-2: #4a5653;
+  --ext36-dim: #727f7b;
+  --ext36-shadow: 0 2px 10px rgba(24, 32, 30, 0.05), 0 1px 2px rgba(24, 32, 30, 0.03);
+  font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", sans-serif;
+  color: var(--ext36-text);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-qy-dark="1"] .ext36-root {
+  --ext36-bg: #101615;
+  --ext36-surface: #182120;
+  --ext36-surface-2: #202b29;
+  --ext36-primary: #4fb3a4;
+  --ext36-primary-deep: #3d988a;
+  --ext36-primary-soft: rgba(79, 179, 164, 0.16);
+  --ext36-accent: #e0815f;
+  --ext36-accent-soft: rgba(224, 129, 95, 0.16);
+  --ext36-warn: #f07b6e;
+  --ext36-card: #182120;
+  --ext36-line: rgba(238, 242, 240, 0.10);
+  --ext36-line-strong: rgba(238, 242, 240, 0.18);
+  --ext36-text: #eef2f0;
+  --ext36-text-2: #b5c0bc;
+  --ext36-dim: #83918d;
+  --ext36-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+
+/* 统一 SVG 图标对齐 */
+.ext38-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: -3px;
+}
+.ext38-ic svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* 浮层容器：清爽纸面，无厚重渐变 */
+.ext38-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--ext36-bg);
+  color: var(--ext36-text);
+  z-index: 9999;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(16px + var(--qy-safe-top, 28px)) 18px calc(32px + var(--qy-safe-bottom, 16px));
+  animation: ext38FadeUp .2s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes ext38FadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ext38-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ext38-back {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--ext36-line);
+  background: var(--ext36-surface);
+  color: var(--ext36-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform .14s ease, background-color .14s ease;
+}
+.ext38-back:active { transform: scale(.93); background: var(--ext36-surface-2); }
+.ext38-title-wrap { flex: 1; min-width: 0; }
+.ext38-title {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ext36-text);
+}
+.ext38-subtitle {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ext36-dim);
+}
+
+/* 建筑感区块与面板：克制留白 + 1px 细线，不做沉重阴影堆叠 */
+.ext36-panel {
+  background: var(--ext36-card);
+  border: 1px solid var(--ext36-line);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 12px 0;
+  box-shadow: var(--ext36-shadow);
+}
+.ext36-panel h3 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--ext36-text);
+}
+.ext36-panel .ext36-dim {
+  color: var(--ext36-dim);
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.ext38-sec-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--ext36-dim);
+  margin: 18px 2px 8px;
+}
+
+/* 按钮体系：北江松青纯色主按钮 + 纸面描边次按钮 */
+.ext36-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--ext36-line-strong);
+  border-radius: 13px;
+  background: var(--ext36-surface);
+  color: var(--ext36-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform .14s ease, background-color .14s ease, opacity .14s ease;
+}
+.ext36-btn:active { transform: scale(.975); background: var(--ext36-surface-2); }
+.ext36-btn.primary {
+  background: var(--ext36-primary);
+  color: #faf9f5;
+  border-color: transparent;
+}
+html[data-qy-dark="1"] .ext36-btn.primary { color: #0e1716; }
+.ext36-btn.primary:active { opacity: .9; }
+.ext36-btn.accent {
+  background: var(--ext36-accent);
+  color: #faf9f5;
+  border-color: transparent;
+}
+.ext36-btn.warn {
+  color: var(--ext36-warn);
+  border-color: rgba(192, 57, 43, 0.25);
+  background: rgba(192, 57, 43, 0.05);
+}
+.ext36-btn:disabled { opacity: 0.42; cursor: default; }
+
+/* 列表与标签 */
+.ext36-list { padding: 0; margin: 0; list-style: none; }
+.ext36-list li {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--ext36-line);
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.ext36-list li:last-child { border-bottom: none; }
+
+.ext36-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--ext36-primary-soft);
+  color: var(--ext36-primary);
+  margin-right: 6px;
+}
+.ext36-tag.warn { background: var(--ext36-accent-soft); color: var(--ext36-accent); }
+.ext36-tag.dim { background: var(--ext36-surface-2); color: var(--ext36-dim); }
+
+.ext36-state {
+  padding: 18px 10px;
+  text-align: center;
+  color: var(--ext36-dim);
+  font-size: 13.5px;
+  min-height: 48px;
+}
+.ext36-state.error { color: var(--ext36-warn); }
+.ext36-state .ext36-btn { margin: 8px 6px 0 6px; }
+
+.ext36-fixture-banner {
+  background: rgba(198, 93, 59, 0.08);
+  border: 1px solid rgba(198, 93, 59, 0.24);
+  border-radius: 12px;
+  color: var(--ext36-accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.ext36-input, .ext36-select, .ext36-textarea {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: 1px solid var(--ext36-line-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14.5px;
+  font-family: inherit;
+  color: var(--ext36-text);
+  background: var(--ext36-surface);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ext36-input:focus, .ext36-select:focus, .ext36-textarea:focus {
+  outline: none;
+  border-color: var(--ext36-primary);
+  box-shadow: 0 0 0 3px var(--ext36-primary-soft);
+}
+.ext36-textarea { min-height: 92px; resize: vertical; }
+.ext36-footer-safe { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------------- v3.8.0 统一 Lumina 首页布局（层级分明，告别 9 宫格机械卡片） ---------------- */
+.ext38-home-wrap {
+  padding: 0 !important;
+  margin: 4px 0 14px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ext37-hero {
+  background: linear-gradient(155deg, #1d6057 0%, #144842 100%);
+  color: #f6f5f0;
+  border-radius: 22px;
+  padding: 20px 18px 18px;
+  margin: 4px 0 14px;
+  box-shadow: 0 12px 28px rgba(16, 48, 44, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.ext37-hero-eyebrow {
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #ebc08b;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.ext37-hero-title {
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 8px 0;
+  color: #faf9f5;
+}
+.ext37-hero-meta {
+  font-size: 13px;
+  color: rgba(246, 245, 240, 0.84);
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.ext37-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ext37-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 245, 240, 0.28);
+  background: rgba(246, 245, 240, 0.12);
+  color: #faf9f5;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .14s ease, opacity .14s ease;
+}
+.ext37-hero-btn:active { transform: scale(.96); opacity: .88; }
+.ext37-hero-btn.solid {
+  background: #faf9f5;
+  color: #144842;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+/* 核心 2 列主动作块 */
+.ext38-core-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.ext38-core-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--ext36-line);
+  background: var(--ext36-surface);
+  color: var(--ext36-text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--ext36-shadow);
+  transition: transform .14s ease, border-color .14s ease;
+}
+.ext38-core-tile:active { transform: scale(.975); border-color: var(--ext36-primary); }
+.ext38-core-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ext36-primary-soft);
+  color: var(--ext36-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.ext38-core-icon.accent {
+  background: var(--ext36-accent-soft);
+  color: var(--ext36-accent);
+}
+.ext38-core-title { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.ext38-core-sub { font-size: 11.5px; color: var(--ext36-dim); margin-top: 3px; line-height: 1.35; }
+
+/* 建筑感细线分组菜单（告别全屏圆角卡片堆砌） */
+.ext38-menu-group {
+  background: var(--ext36-surface);
+  border: 1px solid var(--ext36-line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--ext36-shadow);
+}
+.ext38-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 0;
+  border-bottom: 1px solid var(--ext36-line);
+  background: transparent;
+  color: var(--ext36-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .12s ease;
+}
+.ext38-menu-row:last-child { border-bottom: none; }
+.ext38-menu-row:active { background: var(--ext36-surface-2); }
+.ext38-menu-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ext36-surface-2);
+  color: var(--ext36-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ext38-menu-body { flex: 1; min-width: 0; }
+.ext38-menu-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; color: var(--ext36-text); }
+.ext38-menu-sub { font-size: 12px; color: var(--ext36-dim); margin-top: 2px; line-height: 1.35; }
+.ext38-menu-chev { color: var(--ext36-dim); flex-shrink: 0; opacity: .7; }
+
+/* 模拟手表（开发预览）精致深色表盘 */
+.ext37-watch-box {
+  background: #141a19;
+  color: #eef2f0;
+  border-radius: 26px;
+  padding: 16px;
+  border: 2px solid #2b3835;
+  margin-top: 10px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
+}
+.ext37-watch-item {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #1e2725;
+  border: 1px solid rgba(238, 242, 240, 0.08);
+  margin-bottom: 8px;
+  font-size: 12.5px;
+}
+
+/* 可关闭说明 / 首次引导弹窗与页头信息图标按钮 */
+.ext38-info-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--ext36-line, rgba(24, 32, 30, 0.10));
+  background: var(--ext36-surface, #ffffff);
+  color: var(--ext36-dim, #6b7874);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform .14s ease, color .14s ease;
+}
+.ext38-info-btn:active { transform: scale(.92); color: var(--ext36-primary, #1b5e55); }
+
+.ext38-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(16, 22, 21, 0.44);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: ext38FadeUp .18s ease-out;
+}
+.ext38-modal-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: 78vh;
+  overflow-y: auto;
+  background: var(--ext36-surface, #ffffff);
+  color: var(--ext36-text, #18201e);
+  border: 1px solid var(--ext36-line, rgba(24, 32, 30, 0.10));
+  border-radius: 22px;
+  padding: 22px 20px 18px;
+  box-shadow: 0 22px 54px rgba(16, 22, 21, 0.24);
+}
+.ext38-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ext38-modal-head h3 {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ext36-text, #18201e);
+}
+.ext38-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--ext36-line, rgba(24, 32, 30, 0.10));
+  background: var(--ext36-surface-2, #efece4);
+  color: var(--ext36-text, #18201e);
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ext38-modal-body {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--ext36-text-2, #4a5653);
+}
+.ext38-modal-body p { margin: 0 0 10px; }
+.ext38-modal-body p:last-child { margin-bottom: 0; }
+.ext38-modal-foot { margin-top: 16px; display: flex; gap: 8px; }
+
