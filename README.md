@@ -10,11 +10,11 @@
 
 ## 多端文档导航
 
-| 平台 | 入口目录 | 文档 |
+| 平台 | 代码位置 | 文档入口 |
 | --- | --- | --- |
-| 🌐 网页端 + 管理后台 | 本仓库根目录 | [README.md](README.md)（本文档） |
-| 📱 HarmonyOS 客户端 | [`qymap-harmony/`](qymap-harmony/) | [qymap-harmony/README.md](qymap-harmony/README.md) |
-| 🤖 Android 客户端 | [`qymap-Android/`](qymap-Android/) | [qymap-Android/README.md](qymap-Android/README.md) |
+| 网页端 + 管理后台 | 本仓库根目录 | 本文档 |
+| HarmonyOS 客户端 | [`qymap-harmony/`](qymap-harmony/) | [qymap-harmony/README.md](qymap-harmony/README.md) |
+| Android 客户端 | [`qymap-Android/`](qymap-Android/) | [qymap-Android/README.md](qymap-Android/README.md) |
 
 ## 界面预览
 
