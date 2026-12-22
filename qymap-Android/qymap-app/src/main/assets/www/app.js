@@ -1380,6 +1380,12 @@ function renderFilters() {
   const container = document.querySelector("#categoryFilters");
   container.innerHTML = Object.entries(categories).map(([key, item]) => `<button class="filter-chip ${state.filter === key ? "active" : ""}" data-filter="${key}" type="button"><span class="chip-dot" style="--chip-color:${item.color}"></span>${item.label}</button>`).join("");
   container.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => { state.filter = button.dataset.filter; state.page = 1; refreshList(); }));
+
+  const hotCats = document.querySelector("#qyHotCats");
+  if (hotCats) {
+    hotCats.innerHTML = Object.entries(categories).map(([key, item]) => `<button class="qy-hot-cat${state.filter === key ? " is-active" : ""}" data-filter="${key}" type="button" role="tab" aria-selected="${state.filter === key ? "true" : "false"}">${item.label}</button>`).join("");
+    hotCats.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => { state.filter = button.dataset.filter; state.page = 1; refreshList(); }));
+  }
 }
 
 // 地图弹窗模板：封面 + 名称 + 分类 + 子标签 + 导航 + 位置纠偏 + 简介
@@ -1510,58 +1516,113 @@ function renderList() {
   const totalPages = Math.max(1, Math.ceil(totalCount / state.pageSize));
   state.page = Math.min(Math.max(1, state.page), totalPages);
   const list = state.myOnly ? state.spots.slice((state.page - 1) * state.pageSize, state.page * state.pageSize) : state.spots;
-  // 主页为热门榜：后端按点赞数排序平铺展示（分组会打断热度顺序，已移至 recent.html）
-  const cardHTML = (spot) => {
-    const item = categories[spot.category];
+  // 主页为热门榜：第 1 名领衔封面大卡 + 第 2 名起紧凑横排热榜卡（完整保留点赞/收藏/导航/更多操作）
+  const CAT_PLACEHOLDERS = {
+    scenic: "assets/cat-scenic.jpg",
+    food: "assets/cat-food.jpg",
+    shopping: "assets/cat-shopping.svg",
+    medical: "assets/cat-medical.svg",
+    school: "assets/cat-school.svg",
+    transit: "assets/cat-transit.svg"
+  };
+  const cardHTML = (spot, idx) => {
+    const item = categories[spot.category] || { label: "地点", color: "#1b5e55" };
     const likeCount = state.likes[spot.id] ?? spot.likes ?? 0;
-    // liked 由后端按账号返回，保证网页与 App 的点赞状态一致
-    // 是否已点赞只认后端按账号返回的 liked 字段，保证网页与 App 跨端一致。
-    // 原实现用 `Number(state.likes[id]) > 0` 兜底，但 state.likes 存的是点赞总数
     const liked = spot.liked === true;
-    const likes = `<iconify-icon icon="${liked ? "ph:heart-fill" : "ph:heart"}" inline></iconify-icon> ${likeCount}`;
-    // 封面是卡片的第一视觉锚点（Google Maps / 大众点评模式：带图卡片点击率显著更高）；
-    // 无图时用分类色渐变 + 图标占位，避免卡片空洞
-    const CAT_PLACEHOLDERS = {
-      scenic: "assets/cat-scenic.jpg",
-      food: "assets/cat-food.jpg",
-      shopping: "assets/cat-shopping.svg",
-      medical: "assets/cat-medical.svg",
-      school: "assets/cat-school.svg",
-      transit: "assets/cat-transit.svg"
-    };
+    const rankNum = (state.page - 1) * state.pageSize + idx + 1;
+    const rankStr = rankNum < 10 ? `0${rankNum}` : String(rankNum);
+    const isTop1 = idx === 0 && state.page === 1 && !state.myOnly;
     const fallbackCover = CAT_PLACEHOLDERS[spot.category] || CAT_PLACEHOLDERS.scenic;
-    const cover = spot.image_url
-      ? `<img class="spot-cover" src="${escapeHTML(spot.image_url)}" alt="${escapeHTML(spot.name)}">`
-      : `<img class="spot-cover is-placeholder" src="${fallbackCover}" alt="${escapeHTML(item ? item.label : "清远地点")}" loading="lazy">`;
-    // 提交者：编辑（分类/主图）；其他登录用户：补图（往照片墙追加）
+    const coverSrc = escapeHTML(spot.image_url || fallbackCover);
+
     const editButton = spot.isOwner ? `<button class="edit-button" data-edit-id="${spot.id}" type="button">编辑分类 / 配图</button>` : (state.currentUser ? `<button class="edit-button" data-edit-id="${spot.id}" type="button">补图</button>` : "");
     const deleteButton = spot.isOwner ? `<button class="delete-button" data-delete-id="${spot.id}" type="button">删除地点</button>` : "";
-    // 已收藏标记：state.savedMapName 由 loadMaps 构建（spotId → 地图名）；未登录 / 未建图时读本机口袋收藏
     const savedName = state.savedMapName[String(spot.id)] || (localFavIds.has(`h${spot.id}`) ? "我的私人地图" : "");
-    const saveButton = !state.myOnly ? `<button class="save-map-button ${savedName ? "saved" : ""}" data-map-spot-id="${spot.id}" type="button" ${savedName ? `title="已收藏到：${escapeHTML(savedName)}，点击可取消或换一张地图"` : ""}>${savedName ? `<iconify-icon icon="ph:bookmark-simple-fill" inline></iconify-icon> 已收藏` : `<iconify-icon icon="ph:bookmark-simple" inline></iconify-icon> 收藏`}</button>` : "";
+    const saveButton = !state.myOnly ? `<button class="save-map-button qy-hot-save${savedName ? " saved" : ""}" data-map-spot-id="${spot.id}" type="button" ${savedName ? `title="已收藏到：${escapeHTML(savedName)}，点击可取消或换一张地图"` : ""}>${savedName ? "已收藏" : "收藏"}</button>` : "";
     const reportButton = !state.myOnly ? `<button class="report-button" data-report-id="${spot.id}" type="button">举报</button>` : "";
-    // 次要操作收进「⋯」菜单：收藏按钮独立放在点赞旁，底部只留高频操作
     const moreItems = [editButton, reportButton, deleteButton].filter(Boolean);
     const moreMenu = moreItems.length ? `<span class="more-menu-wrap"><button class="more-button" type="button" aria-label="更多操作">⋯</button><span class="more-menu">${moreItems.join("")}</span></span>` : "";
     const pendingTag = spot.status === "pending" ? `<span class="pending-tag">待审核</span>` : "";
-    const hotBadge = Number.isFinite(Number(spot.hot_score)) && Number(spot.hot_score) > 0 ? `<span class="footer-stat" title="点赞 + 点评×2 + 导航×2"><iconify-icon icon="ph:fire" inline></iconify-icon> ${spot.hot_score}</span>` : "";
-    // 评分与分类合并为一行元信息（大众点评模式：星级 + 条数 + 品类相邻呈现）
-    const metaLine = spot.review_count
-      ? `<span class="stars">${starsHTML(spot.avg_rating)}</span> ${Number(spot.avg_rating).toFixed(1)}（${spot.review_count} 条） · ${item.label}`
-      : `${item.label} · ${spot.address ? escapeHTML(spot.address.split(" ")[0]) : "待补充"}`;
-    const spotTags = parseSpotTagsClient(spot.tags);
-    const address = escapeHTML(spot.address || "地图上的目的地");
-    return `<article class="spot-card" data-lat="${spot.lat}" data-lng="${spot.lng}" data-spot-id="${spot.id}">${cover}<div class="spot-card-top"><h3>${escapeHTML(spot.name)}${pendingTag}</h3></div><div class="card-meta">${metaLine}</div>${spotTags ? `<div class="spot-tags">${spotTags}</div>` : ""}<a class="spot-address navigate-link" href="${navigationURL(spot)}" target="_blank" rel="noopener" data-navigation="true" data-nav-id="${spot.id}"><iconify-icon icon="ph:navigation-arrow" inline></iconify-icon> ${address} · 导航</a><p>${escapeHTML(spot.description)}</p><div class="card-footer"><button class="like-button" data-like-id="${spot.id}" type="button" aria-label="点赞 ${escapeHTML(spot.name)}">${likes}</button>${saveButton}<span class="footer-stat"><iconify-icon icon="ph:chats" inline></iconify-icon> ${spot.review_count || 0}</span>${hotBadge}<span class="card-actions">${moreMenu}</span></div></article>`;
+
+    const rawAddr = String(spot.address || "").trim();
+    const cleanAddr = rawAddr && rawAddr !== item.label ? rawAddr : "";
+    const metaSub = cleanAddr ? `${item.label} · ${cleanAddr}` : item.label;
+    const hasRating = Number(spot.review_count || 0) > 0 && Number(spot.avg_rating || 0) > 0;
+    const hotScoreVal = Number.isFinite(Number(spot.hot_score)) && Number(spot.hot_score) > 0 ? Number(spot.hot_score) : 0;
+    const rightBadge = hasRating ? `${Number(spot.avg_rating).toFixed(1)} ★` : (hotScoreVal > 0 ? `热度 ${hotScoreVal}` : "");
+    const descText = String(spot.description || "").trim();
+    const heartSvg = liked
+      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 4 1.3 5.5 3 1.5-1.7 3.3-3 5.5-3 4 0 6 4 4 7.5C19 16.5 12 21 12 21z"/></svg>'
+      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.5s-6.8-4.4-9.1-8.2C1.2 9.1 3 5.4 6.7 5.4c2.1 0 3.8 1.2 5.3 2.9 1.5-1.7 3.2-2.9 5.3-2.9 3.7 0 5.5 3.7 3.8 6.9-2.3 3.8-9.1 8.2-9.1 8.2z"/></svg>';
+
+    if (isTop1) {
+      const spotTags = parseSpotTagsClient(spot.tags);
+      const top1Badge = hotScoreVal > 0 ? `NO.1 · 热度 ${hotScoreVal}` : "NO.1 · 热门榜首";
+      return `<article class="spot-card qy-hot-top1" data-lat="${spot.lat}" data-lng="${spot.lng}" data-spot-id="${spot.id}">
+        <div class="qy-top1-media">
+          <img class="spot-cover${spot.image_url ? "" : " is-placeholder"}" src="${coverSrc}" alt="${escapeHTML(spot.name)}" loading="lazy">
+          <span class="qy-rank-badge">${top1Badge}</span>
+          <span class="qy-top1-cat">${escapeHTML(item.label)}</span>
+          ${hasRating ? `<span class="qy-top1-score">${Number(spot.avg_rating).toFixed(1)} ★</span>` : ""}
+        </div>
+        <div class="qy-top1-body">
+          <div class="qy-top1-head">
+            <h3>${escapeHTML(spot.name)}${pendingTag}</h3>
+            ${spotTags ? `<div class="spot-tags qy-top1-tags">${spotTags}</div>` : ""}
+          </div>
+          ${cleanAddr ? `<div class="qy-top1-addr">${escapeHTML(cleanAddr)}</div>` : ""}
+          ${descText ? `<p class="qy-top1-desc">${escapeHTML(descText)}</p>` : ""}
+          <div class="card-footer qy-top1-foot">
+            <div class="qy-hot-stats">
+              <button class="like-button${liked ? " liked" : ""}" data-like-id="${spot.id}" type="button" aria-label="点赞 ${escapeHTML(spot.name)}">${heartSvg}<span>${likeCount}</span></button>
+              <span class="footer-stat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${spot.review_count || 0}</span></span>
+            </div>
+            <div class="qy-hot-foot-acts">
+              <a class="qy-hot-nav navigate-link" href="${navigationURL(spot)}" target="_blank" rel="noopener" data-navigation="true" data-nav-id="${spot.id}">导航</a>
+              ${saveButton}
+              ${moreMenu}
+            </div>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    const rankClass = rankNum === 2 ? " is-top2" : (rankNum === 3 ? " is-top3" : "");
+    return `<article class="spot-card qy-hot-rank" data-lat="${spot.lat}" data-lng="${spot.lng}" data-spot-id="${spot.id}">
+      <div class="qy-rank-thumb">
+        <img src="${coverSrc}" alt="${escapeHTML(spot.name)}" loading="lazy">
+        ${!state.myOnly ? `<span class="qy-rank-num${rankClass}">${rankStr}</span>` : ""}
+      </div>
+      <div class="qy-rank-body">
+        <div class="qy-rank-top">
+          <h3>${escapeHTML(spot.name)}${pendingTag}</h3>
+          ${rightBadge ? `<span class="qy-rank-rating">${escapeHTML(rightBadge)}</span>` : ""}
+        </div>
+        <div class="qy-rank-meta">${escapeHTML(metaSub)}</div>
+        ${descText ? `<p class="qy-rank-desc">${escapeHTML(descText)}</p>` : ""}
+        <div class="card-footer qy-rank-foot">
+          <div class="qy-hot-stats">
+            <button class="like-button${liked ? " liked" : ""}" data-like-id="${spot.id}" type="button" aria-label="点赞 ${escapeHTML(spot.name)}">${heartSvg}<span>${likeCount}</span></button>
+            ${hotScoreVal > 0 && hasRating ? `<span class="footer-stat">热度 ${hotScoreVal}</span>` : `<span class="footer-stat">点评 ${spot.review_count || 0}</span>`}
+          </div>
+          <div class="qy-hot-foot-acts">
+            <a class="qy-hot-nav navigate-link" href="${navigationURL(spot)}" target="_blank" rel="noopener" data-navigation="true" data-nav-id="${spot.id}">导航</a>
+            ${saveButton}
+            ${moreMenu}
+          </div>
+        </div>
+      </div>
+    </article>`;
   };
   renderListStatusBanner();
   if (!list.length) {
     spotList.innerHTML = listFetchError
       ? `<div class="empty-state"><p>${escapeHTML(listFetchError)}</p><button class="qy-glass-btn" id="qySpotListRetryBtn" type="button"><span class="qy-gb-label">重新加载</span></button></div>`
-      : '<div class="empty-state">没有找到匹配的地点，换个关键词试试。</div>';
+      : '<div class="empty-state">没有找到匹配的地点，换个关键词或分类试试。</div>';
     const retryBtn = spotList.querySelector("#qySpotListRetryBtn");
     if (retryBtn) retryBtn.addEventListener("click", () => loadPublicSpots());
   } else {
-    spotList.innerHTML = list.map(cardHTML).join("");
+    spotList.innerHTML = list.map((spot, idx) => cardHTML(spot, idx)).join("");
   }
   document.querySelector("#pageInfo").textContent = `${state.page} / ${totalPages}`;
   document.querySelector("#previousPageButton").disabled = state.page <= 1;
@@ -2209,6 +2270,154 @@ document.querySelector("#createAndPickButton").addEventListener("click", async (
   } catch (error) { showToast(error.message || "创建失败"); }
 });
 
+const PM_CAT_ART = {
+  scenic: "assets/cat-scenic.jpg",
+  food: "assets/cat-food.jpg",
+  shopping: "assets/cat-shopping.svg",
+  medical: "assets/cat-medical.svg",
+  school: "assets/cat-school.svg",
+  transit: "assets/cat-transit.svg"
+};
+let pmActiveFilter = "all";
+let pmTrashOpen = false;
+let pmCreateOpen = false;
+
+function setPrivateChromeHidden(hidden) {
+  try {
+    const ssOpen = Boolean(window.QYShareSheet && typeof window.QYShareSheet.isOpen === "function" && window.QYShareSheet.isOpen());
+    const pzMask = document.getElementById("qyPzMask");
+    const pzOpen = Boolean(pzMask && !pzMask.hidden);
+    if (!hidden && (ssOpen || pzOpen)) return;
+    if (window.Android && typeof window.Android.setChromeHidden === "function") {
+      window.Android.setChromeHidden(Boolean(hidden));
+    }
+  } catch (e) { }
+}
+
+function setPrivateSubViewVisible(showDetail) {
+  const listView = document.getElementById("pmListView");
+  const detail = document.getElementById("privateMapDetail");
+  if (listView) listView.hidden = Boolean(showDetail);
+  if (detail) {
+    detail.hidden = !showDetail;
+    if (!showDetail) detail.innerHTML = "";
+  }
+  setPrivateChromeHidden(Boolean(showDetail || pmCreateOpen));
+  if (showDetail) {
+    try { window.scrollTo(0, 0); } catch (e) { }
+  }
+}
+
+function closePrivateSubView() {
+  state.openMapId = null;
+  pmTrashOpen = false;
+  const trashBtn = document.getElementById("trashToggleButton");
+  if (trashBtn) trashBtn.classList.remove("active");
+  setPrivateSubViewVisible(false);
+  renderPrivateMaps();
+}
+
+function openPrivateCreateSheet(tab) {
+  const mask = document.getElementById("pmCreateMask");
+  if (!mask) return;
+  pmCreateOpen = true;
+  mask.hidden = false;
+  switchPrivateCreateTab(tab === "ai" ? "ai" : "manual");
+  setPrivateChromeHidden(true);
+}
+
+function closePrivateCreateSheet() {
+  const mask = document.getElementById("pmCreateMask");
+  if (mask) mask.hidden = true;
+  pmCreateOpen = false;
+  const inDetail = Boolean(state.openMapId != null || pmTrashOpen);
+  setPrivateChromeHidden(inDetail);
+}
+
+function switchPrivateCreateTab(tab) {
+  const mode = tab === "ai" ? "ai" : "manual";
+  document.querySelectorAll("#pmCreateTabs [data-pm-tab]").forEach((btn) => {
+    const on = btn.getAttribute("data-pm-tab") === mode;
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  document.querySelectorAll("#pmCreateMask [data-pm-pane]").forEach((pane) => {
+    pane.hidden = pane.getAttribute("data-pm-pane") !== mode;
+  });
+}
+
+function spotThumbOf(spot) {
+  if (spot && spot.image_url) return spot.image_url;
+  return PM_CAT_ART[spot && spot.category] || PM_CAT_ART.scenic;
+}
+
+async function quickPlanPrivateMap(mapId) {
+  const response = await apiFetch(`${API_BASE}/maps/${mapId}/spots`, { headers: authHeaders() });
+  if (!response || !response.ok) { showToast("读取点位失败，请稍后重试"); return; }
+  const payload = await response.json().catch(() => ({}));
+  const spots = payload.data || [];
+  if (spots.length < 2) { showToast("这张地图至少要 2 个点位才能规划路线"); return; }
+  const activeMap = await requireMainMap(true).catch(() => null);
+  if (!activeMap) { showToast("开启地图授权后即可在实时地图查看私人路线"); return; }
+  closePrivateSubView();
+  const ordered = orderRouteSpots(spots);
+  drawRoute(ordered);
+  await openPrivateRouteOnHomeMap(ordered, activeMap);
+}
+
+async function quickSharePrivateMap(mapId, preloadedSpots) {
+  const mapItem = state.myMaps.find((m) => m.id === mapId);
+  if (!mapItem) return;
+  let spots = Array.isArray(preloadedSpots) ? preloadedSpots : null;
+  if (!spots) {
+    const resp = await apiFetch(`${API_BASE}/maps/${mapId}/spots`, { headers: authHeaders() });
+    const pl = resp && resp.ok ? await resp.json().catch(() => ({})) : {};
+    spots = pl.data || [];
+  }
+  const revokeShare = async () => {
+    if (!window.confirm("取消后，之前分享的链接将立即失效（再次点「分享」会生成新链接）。确定吗？")) return;
+    const response2 = await apiFetch(`${API_BASE}/maps/${mapId}/share`, { method: "DELETE", headers: authHeaders() });
+    if (!response2 || !response2.ok) { showToast("操作失败，请稍后重试"); return; }
+    if (window.QYShareSheet && typeof window.QYShareSheet.close === "function") window.QYShareSheet.close();
+    showToast("已取消分享");
+    await loadMaps();
+    if (state.openMapId === mapId) await openMapDetail(mapId);
+  };
+  const openPrivateSheet = (targetMap, tokenStr) => {
+    const url = `${location.origin}/shared.html?t=${tokenStr}`;
+    if (window.QYShareSheet && typeof window.QYShareSheet.open === "function") {
+      window.QYShareSheet.open({
+        mode: "private",
+        title: (targetMap && targetMap.name) || "清远私人地图",
+        map: Object.assign({}, targetMap, { shared: true, share_token: tokenStr }),
+        spots: Array.isArray(spots) ? spots : [],
+        url,
+        onRevokeShare: mapItem.role !== "editor" ? revokeShare : null
+      });
+      return;
+    }
+    try { navigator.clipboard.writeText(url); showToast("只读分享链接已复制，发给朋友即可查看"); }
+    catch { window.prompt("复制下面的只读分享链接", url); }
+  };
+  if (mapItem.shared && mapItem.share_token) {
+    openPrivateSheet(mapItem, mapItem.share_token);
+    return;
+  }
+  if (mapItem.role === "editor") {
+    showToast("仅清单创建者可开启公开分享链接");
+    return;
+  }
+  const response2 = await apiFetch(`${API_BASE}/maps/${mapId}/share`, { method: "POST", headers: authHeaders() });
+  const payload2 = await response2.json().catch(() => ({}));
+  if (!response2 || !response2.ok) { showToast(payload2.error || "生成分享链接失败"); return; }
+  const newToken = payload2.share_token || "";
+  await loadMaps();
+  if (state.openMapId === mapId) await openMapDetail(mapId);
+  if (newToken) {
+    openPrivateSheet(mapItem, newToken);
+  }
+}
+
 async function loadMaps() {
   const response = await apiFetch(`${API_BASE}/maps`, { headers: authHeaders() });
   if (!response || !response.ok) return;
@@ -2223,86 +2432,286 @@ async function loadMaps() {
 
 function renderPrivateMaps() {
   const container = document.querySelector("#privateMapList");
-  if (!state.myMaps.length) { container.innerHTML = "还没有私人地图"; return; }
-  container.innerHTML = state.myMaps.map((mapItem) => `<button class="private-map-item ${state.openMapId === mapItem.id ? "active" : ""}" data-map-id="${mapItem.id}" type="button">${escapeHTML(mapItem.name)}${mapItem.role === "editor" ? '<em class="collab-tag">协作</em>' : ""}<small>${(mapItem.spot_ids || []).length} 个点位</small></button>`).join("");
-  container.querySelectorAll(".private-map-item").forEach((button) => button.addEventListener("click", () => toggleMapDetail(Number(button.dataset.mapId))));
-}
+  const summaryEl = document.getElementById("pmSummary");
+  if (!container) return;
+  const allMaps = state.myMaps || [];
+  const totalSpots = allMaps.reduce((acc, m) => acc + ((m.spot_ids && m.spot_ids.length) || 0), 0);
+  if (summaryEl) {
+    summaryEl.textContent = allMaps.length
+      ? `${allMaps.length} 张清远清单 · 共收藏 ${totalSpots} 处去处`
+      : "还没有私人地图，点右上角「+ 新建」开始整理";
+  }
 
-/* ---------------- 地图详情：点击地图名展开点位清单，可高亮定位、移除 ---------------- */
-async function toggleMapDetail(mapId) {
-  if (state.openMapId === mapId) {
-    state.openMapId = null;
-    renderPrivateMaps();
-    const detail = document.querySelector("#privateMapDetail");
-    detail.hidden = true;
-    detail.innerHTML = "";
+  const filtered = allMaps.filter((m) => {
+    if (pmActiveFilter === "mine") return m.role !== "editor";
+    if (pmActiveFilter === "collab") return m.role === "editor" || Number(m.collaborator_count || 0) > 0;
+    if (pmActiveFilter === "shared") return Boolean(m.shared);
+    return true;
+  });
+
+  if (!allMaps.length) {
+    container.innerHTML = '<div class="pm-empty-card">还没有私人地图。<br>点右上角「+ 新建」，或在「热门」页收藏喜欢的清远去处吧。</div>';
     return;
   }
+  if (!filtered.length) {
+    container.innerHTML = '<div class="pm-empty-card">当前筛选下还没有清单，试试切换「全部」查看。</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map((mapItem) => {
+    const ids = Array.isArray(mapItem.spot_ids) ? mapItem.spot_ids : [];
+    const resolved = ids.map((id) => findSpotAnywhere(id)).filter(Boolean);
+    const thumbs = resolved.slice(0, 3).map((sp) => spotThumbOf(sp));
+    const catLabels = [];
+    resolved.forEach((sp) => {
+      const lb = (categories[sp.category] && categories[sp.category].label) || "";
+      if (lb && !catLabels.includes(lb)) catLabels.push(lb);
+    });
+    const metaText = `${ids.length} 个点位` + (catLabels.length ? ` · ${catLabels.slice(0, 3).join(" / ")}` : "");
+    const previewNames = resolved.length
+      ? resolved.slice(0, 3).map((sp) => sp.name).join(" · ") + (ids.length > 3 ? "…" : "")
+      : (ids.length ? "点开查看已收藏的清远点位" : "还没有点位，去「热门」页收藏吧");
+
+    const badges = [];
+    if (mapItem.shared) badges.push('<span class="pm-badge is-brand">已公开分享</span>');
+    if (mapItem.role === "editor") badges.push('<span class="pm-badge">协作地图</span>');
+    if (!mapItem.shared && mapItem.role !== "editor") badges.push('<span class="pm-badge">仅自己可见</span>');
+
+    let mediaHTML = "";
+    if (thumbs.length >= 2) {
+      const t0 = escapeHTML(thumbs[0]);
+      const t1 = escapeHTML(thumbs[1]);
+      const t2 = escapeHTML(thumbs[2] || PM_CAT_ART.shopping);
+      mediaHTML = `<div class="pm-mosaic"><img loading="lazy" src="${t0}" alt=""><div class="pm-mosaic-right"><img loading="lazy" src="${t1}" alt=""><img loading="lazy" src="${t2}" alt=""></div><div class="pm-badge-row">${badges.join("")}</div></div>`;
+    } else {
+      const singleSrc = escapeHTML(thumbs[0] || PM_CAT_ART.scenic);
+      mediaHTML = `<div class="pm-mosaic-single"><img loading="lazy" src="${singleSrc}" alt=""><div class="pm-badge-row">${badges.join("")}</div></div>`;
+    }
+
+    const canPlan = ids.length >= 2;
+    const isOwner = mapItem.role !== "editor";
+    return `<article class="pm-card" data-map-id="${mapItem.id}">
+      ${mediaHTML}
+      <div class="pm-card-body">
+        <div class="pm-card-top">
+          <div>
+            <div class="pm-card-name">${escapeHTML(mapItem.name)}</div>
+            <div class="pm-card-meta">${escapeHTML(metaText)}</div>
+          </div>
+          <span class="pm-card-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span>
+        </div>
+        <div class="pm-card-foot">
+          <span class="pm-stops-preview">${escapeHTML(previewNames)}</span>
+          <div class="pm-quick-acts">
+            <button class="pm-mini-btn is-pri pm-card-plan" type="button" data-map-id="${mapItem.id}" ${canPlan ? "" : "disabled"}>顺路规划</button>
+            ${isOwner ? `<button class="pm-mini-btn pm-card-share" type="button" data-map-id="${mapItem.id}">分享</button>` : ""}
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  container.querySelectorAll(".pm-card").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      toggleMapDetail(Number(card.dataset.mapId));
+    });
+  });
+  container.querySelectorAll(".pm-card-plan").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      quickPlanPrivateMap(Number(btn.dataset.mapId));
+    });
+  });
+  container.querySelectorAll(".pm-card-share").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      quickSharePrivateMap(Number(btn.dataset.mapId));
+    });
+  });
+}
+
+/* ---------------- 地图详情：方案 A 独立清单全视图 ---------------- */
+async function toggleMapDetail(mapId) {
+  pmTrashOpen = false;
+  const trashBtn = document.getElementById("trashToggleButton");
+  if (trashBtn) trashBtn.classList.remove("active");
   state.openMapId = mapId;
-  renderPrivateMaps();
   await openMapDetail(mapId);
 }
 
 async function openMapDetail(mapId) {
   const detail = document.querySelector("#privateMapDetail");
-  detail.hidden = false;
-  detail.innerHTML = '<span class="field-note">加载中……</span>';
+  setPrivateSubViewVisible(true);
+  detail.innerHTML = '<div class="pm-empty-card">正在读取清单详情…</div>';
   const mapItem = state.myMaps.find((m) => m.id === mapId);
   const response = await apiFetch(`${API_BASE}/maps/${mapId}/spots`, { headers: authHeaders() });
-  if (!response || !response.ok) { detail.innerHTML = '<span class="field-note">加载失败，请稍后重试</span>'; return; }
+  if (!response || !response.ok) {
+    detail.innerHTML = '<div class="pd-topbar"><button class="pd-back" id="pdBackBtn" type="button">‹ 全部清单</button></div><div class="pm-empty-card">加载失败，请稍后重试</div>';
+    const b = detail.querySelector("#pdBackBtn");
+    if (b) b.addEventListener("click", closePrivateSubView);
+    return;
+  }
   const payload = await response.json();
   const spots = payload.data || [];
   const isOwnerMap = mapItem?.role !== "editor";
-  const statusLabel = mapItem?.role === "editor" ? '<span class="collab-tag">协作地图</span>' : (mapItem?.shared ? '<span class="collab-tag">已分享</span>' : "");
-  // 删除/分享/成员管理仅主人可用；协作者可编辑点位与名称
-  const ownerActions = isOwnerMap ? `<button class="text-button share-map-button" type="button">${mapItem?.shared ? "取消分享" : "分享"}</button><button class="remove-map-spot delete-map-button" type="button">删除地图</button>` : "";
-  // 头部：地图名称直接在输入框里改（替代原来的 prompt 重命名），旁边是操作按钮
-  const head = `<div class="map-detail-head">
-    <div class="map-detail-name"><input id="mapNameInput" value="${escapeHTML(mapItem?.name || "")}" maxlength="40" aria-label="地图名称"><button class="text-button rename-save-button" type="button">保存名称</button>${statusLabel}</div>
-    <div class="card-actions"><button class="text-button plan-route-button" type="button" ${spots.length < 2 ? "disabled title=\"至少收藏 2 个点位才能规划路线\"" : ""}>顺路规划</button><button class="text-button collab-button" type="button">协作</button>${ownerActions}</div>
-  </div>`;
-  const bodyHTML = spots.length
-    ? spots.map((spot) => `<div class="private-map-spot"><div class="private-map-spot-info"><strong>${escapeHTML(spot.name)}</strong><span>${escapeHTML(spot.address || "")}</span></div><span class="card-actions"><button class="text-button highlight-map-spot" data-spot-id="${spot.id}" type="button">主地图高亮</button><button class="remove-map-spot" data-spot-id="${spot.id}" type="button">移除</button></span></div>`).join("")
-    : '<p class="field-note">这张地图还没有收藏点位：在上方「热门地点」列表的卡片上点「收藏」，就能把点位加进来。</p>';
-  detail.innerHTML = head + `<div class="private-map-detail-list">${bodyHTML}</div>` + '<div id="collabSection" class="collab-section" hidden></div>';
-  detail.querySelectorAll(".highlight-map-spot").forEach((button) => button.addEventListener("click", () => highlightMapSpots(mapId)));
-  // 顺路规划：复用贪心排序生成路线，并立即跳到首页实时地图放大框住整条私人路线
+  const catNames = [];
+  spots.forEach((sp) => {
+    const lb = (categories[sp.category] && categories[sp.category].label) || "";
+    if (lb && !catNames.includes(lb)) catNames.push(lb);
+  });
+  const heroTags = [
+    mapItem?.shared ? '<span class="pd-hero-tag is-sand">已公开分享</span>' : '<span class="pd-hero-tag">仅自己可见</span>',
+    `<span class="pd-hero-tag">${spots.length} 处清远点位</span>`,
+    mapItem?.role === "editor" ? '<span class="pd-hero-tag">协作地图</span>' : ""
+  ].join("");
+  const heroMeta = (catNames.length ? `涵盖 ${catNames.slice(0, 3).join(" / ")} · ` : "")
+    + (isOwnerMap ? "右上「···」可改名或移入回收站" : "协作者可增删点位与修改名称");
+
+  const spotsHTML = spots.length
+    ? spots.map((spot, idx) => {
+      const thumb = escapeHTML(spotThumbOf(spot));
+      const catLb = (categories[spot.category] && categories[spot.category].label) || "点位";
+      return `<article class="pd-spot" data-spot-id="${spot.id}">
+        <div class="pd-thumb">
+          <img loading="lazy" src="${thumb}" alt="${escapeHTML(spot.name)}">
+          <span class="pd-num${idx === 1 ? " is-accent" : ""}">${idx + 1}</span>
+        </div>
+        <div class="pd-spot-info" data-open-spot="${spot.id}">
+          <div class="pd-spot-name">${escapeHTML(spot.name)}</div>
+          <div class="pd-spot-sub">${escapeHTML(catLb)} · ${escapeHTML(spot.address || "清远市")}</div>
+        </div>
+        <div class="pd-spot-acts">
+          <button class="pd-spot-pin highlight-map-spot" data-spot-id="${spot.id}" type="button">定位</button>
+          <button class="pd-spot-rm remove-map-spot" data-spot-id="${spot.id}" type="button" aria-label="从清单移除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+      </article>`;
+    }).join("")
+    : '<div class="pm-empty-card">这张清单还没有收藏点位。<br>前往底部「热门」页，点击任意地点卡片上的「收藏」即可加入。</div>';
+
+  detail.innerHTML = `
+    <div class="pd-topbar">
+      <button class="pd-back" id="pdBackBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>全部清单</span>
+      </button>
+      <button class="pd-more" id="pdMoreBtn" type="button" aria-label="更多操作">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+      <div class="pd-more-menu" id="pdMoreMenu" hidden>
+        <button type="button" id="pdMenuRename">重命名清单</button>
+        ${isOwnerMap ? '<button type="button" id="pdMenuDelete" class="is-danger delete-map-button">移入回收站</button>' : ""}
+      </div>
+    </div>
+
+    <div class="pd-hero-card">
+      <div class="pd-hero-tags">${heroTags}</div>
+      <div class="pd-hero-title">${escapeHTML(mapItem?.name || "未命名清单")}</div>
+      <div class="pd-hero-meta">${escapeHTML(heroMeta)}</div>
+    </div>
+
+    <div class="pd-rename-bar" id="pdRenameBar" hidden>
+      <input id="pmRenameInput" type="text" value="${escapeHTML(mapItem?.name || "")}" maxlength="40" aria-label="修改清单名称">
+      <button class="pd-rename-save rename-save-button" type="button">保存</button>
+    </div>
+
+    <button class="pd-collab-bar collab-button" type="button">
+      <span class="pd-collab-left">
+        <span class="pd-av-badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="pd-collab-tx">${mapItem?.role === "editor" ? "多人协作维护此清单" : "邀请好友一起维护此清单"}</span>
+      </span>
+      <span class="pd-collab-go">管理协作 ›</span>
+    </button>
+    <div id="collabSection" class="collab-section pd-collab-box" hidden></div>
+
+    <div class="pd-sec-head">
+      <h3>已收藏点位</h3>
+      ${spots.length ? '<button class="pd-sec-link" id="pdHighlightAll" type="button">在主地图全部高亮 ›</button>' : ""}
+    </div>
+    <div class="pd-spot-list">${spotsHTML}</div>
+
+    <div class="pd-bottom-bar">
+      ${isOwnerMap ? '<button class="pd-btn-sec share-map-button" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span>分享卡片</span></button>' : ""}
+      <button class="pd-btn-pri plan-route-button" type="button" ${spots.length < 2 ? 'disabled title="至少收藏 2 个点位才能规划路线"' : ""}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>在实时地图顺路规划</span>
+      </button>
+    </div>
+  `;
+
+  detail.querySelector("#pdBackBtn").addEventListener("click", closePrivateSubView);
+
+  const moreBtn = detail.querySelector("#pdMoreBtn");
+  const moreMenu = detail.querySelector("#pdMoreMenu");
+  if (moreBtn && moreMenu) {
+    moreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moreMenu.hidden = !moreMenu.hidden;
+    });
+    detail.addEventListener("click", () => { if (!moreMenu.hidden) moreMenu.hidden = true; });
+  }
+
+  const renameBar = detail.querySelector("#pdRenameBar");
+  const nameInput = detail.querySelector("#pmRenameInput");
+  const menuRename = detail.querySelector("#pdMenuRename");
+  if (menuRename && renameBar) {
+    menuRename.addEventListener("click", () => {
+      moreMenu.hidden = true;
+      renameBar.hidden = !renameBar.hidden;
+      if (!renameBar.hidden && nameInput) { nameInput.focus(); nameInput.select(); }
+    });
+  }
+  const saveName = async () => {
+    const name = nameInput ? nameInput.value.trim() : "";
+    if (!name || name === (mapItem?.name || "")) { if (renameBar) renameBar.hidden = true; return; }
+    const response2 = await apiFetch(`${API_BASE}/maps/${mapId}`, { method: "PATCH", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ name }) });
+    const payload2 = await response2.json().catch(() => ({}));
+    if (!response2.ok) { showToast(payload2.error || "保存失败"); return; }
+    showToast("名称已保存");
+    await loadMaps();
+    if (state.openMapId === mapId) await openMapDetail(mapId);
+  };
+  const renameSaveBtn = detail.querySelector(".rename-save-button");
+  if (renameSaveBtn) renameSaveBtn.addEventListener("click", saveName);
+  if (nameInput) nameInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveName(); });
+
+  const highlightAllBtn = detail.querySelector("#pdHighlightAll");
+  if (highlightAllBtn) highlightAllBtn.addEventListener("click", () => {
+    closePrivateSubView();
+    highlightMapSpots(mapId);
+  });
+  detail.querySelectorAll(".highlight-map-spot").forEach((button) => button.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const sid = button.dataset.spotId;
+    closePrivateSubView();
+    if (sid && typeof focusSpotOnMap === "function") focusSpotOnMap(sid);
+    else highlightMapSpots(mapId);
+  }));
+  detail.querySelectorAll("[data-open-spot]").forEach((el) => el.addEventListener("click", () => {
+    const sid = el.getAttribute("data-open-spot");
+    if (sid) openSpotDetail(sid, false);
+  }));
+
   const planButton = detail.querySelector(".plan-route-button");
   if (planButton) planButton.addEventListener("click", async () => {
     if (spots.length < 2) { showToast("这张地图至少要 2 个点位才能规划路线"); return; }
     const activeMap = await requireMainMap(true).catch(() => null);
     if (!activeMap) { showToast("开启地图授权后即可在实时地图查看私人路线"); return; }
+    closePrivateSubView();
     const ordered = orderRouteSpots(spots);
     drawRoute(ordered);
     await openPrivateRouteOnHomeMap(ordered, activeMap);
   });
-  // 分享 / 取消分享合并为一个按钮，随状态切换文案（仅主人）
+
   const shareButton = detail.querySelector(".share-map-button");
-  if (shareButton) shareButton.addEventListener("click", async () => {
-    if (mapItem?.shared) {
-      if (!window.confirm("取消后，之前分享的链接将立即失效（再次点「分享」会生成新链接）。确定吗？")) return;
-      const response2 = await apiFetch(`${API_BASE}/maps/${mapId}/share`, { method: "DELETE", headers: authHeaders() });
-      if (!response2 || !response2.ok) { showToast("操作失败，请稍后重试"); return; }
-      showToast("已取消分享");
-      await loadMaps();
-      if (state.openMapId === mapId) await openMapDetail(mapId);
-      return;
-    }
-    const response2 = await apiFetch(`${API_BASE}/maps/${mapId}/share`, { method: "POST", headers: authHeaders() });
-    const payload2 = await response2.json().catch(() => ({}));
-    if (!response2 || !response2.ok) { showToast(payload2.error || "生成分享链接失败"); return; }
-    const url = `${location.origin}/shared.html?t=${payload2.share_token}`;
-    try { await navigator.clipboard.writeText(url); showToast("只读分享链接已复制，发给朋友即可查看"); }
-    catch { window.prompt("复制下面的只读分享链接", url); }
-    await loadMaps();
-    if (state.openMapId === mapId) await openMapDetail(mapId);
-  });
-  // 协作面板：主人可按用户名添加/移除协作者，双方都可查看成员
+  if (shareButton) shareButton.addEventListener("click", () => quickSharePrivateMap(mapId, spots));
+
   detail.querySelector(".collab-button").addEventListener("click", () => {
     const section = detail.querySelector("#collabSection");
     if (!section.hidden) { section.hidden = true; section.innerHTML = ""; return; }
     renderCollabSection(section, mapId);
   });
+
   detail.querySelectorAll(".remove-map-spot[data-spot-id]").forEach((button) => button.addEventListener("click", async (event) => {
     event.stopPropagation();
     const response2 = await apiFetch(`${API_BASE}/maps/${mapId}/spots/${button.dataset.spotId}`, { method: "DELETE", headers: authHeaders() });
@@ -2311,32 +2720,16 @@ async function openMapDetail(mapId) {
     await loadMaps();
     if (state.openMapId === mapId) await openMapDetail(mapId);
   }));
-  // 地图名称就地修改：点「保存名称」或回车提交
-  const nameInput = detail.querySelector("#mapNameInput");
-  const saveName = async () => {
-    const name = nameInput.value.trim();
-    if (!name || name === (mapItem?.name || "")) return;
-    const response2 = await apiFetch(`${API_BASE}/maps/${mapId}`, { method: "PATCH", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ name }) });
-    const payload2 = await response2.json().catch(() => ({}));
-    if (!response2.ok) { showToast(payload2.error || "保存失败"); return; }
-    showToast("名称已保存");
-    await loadMaps();
-    if (state.openMapId === mapId) await openMapDetail(mapId);
-  };
-  detail.querySelector(".rename-save-button").addEventListener("click", saveName);
-  nameInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveName(); });
-  // 删除地图：软删除进回收站，30 天内可在「最近删除」中恢复（仅主人）
+
   const deleteButton = detail.querySelector(".delete-map-button");
   if (deleteButton) deleteButton.addEventListener("click", async () => {
-    const mapItem = state.myMaps.find((m) => m.id === mapId);
-    if (!window.confirm(`确定删除「${mapItem?.name || "这张地图"}」吗？删除后可在「最近删除」中找回（保留 30 天）。`)) return;
+    if (moreMenu) moreMenu.hidden = true;
+    const target = state.myMaps.find((m) => m.id === mapId);
+    if (!window.confirm(`确定删除「${target?.name || "这张地图"}」吗？删除后可在「最近删除」中找回（保留 30 天）。`)) return;
     const response2 = await apiFetch(`${API_BASE}/maps/${mapId}`, { method: "DELETE", headers: authHeaders() });
     if (!response2 || !response2.ok) { showToast("删除失败，请稍后重试"); return; }
     showToast("已移入回收站，30 天内可恢复");
-    state.openMapId = null;
-    const detail2 = document.querySelector("#privateMapDetail");
-    detail2.hidden = true;
-    detail2.innerHTML = "";
+    closePrivateSubView();
     await loadMaps();
   });
 }
@@ -2618,19 +3011,35 @@ const trashToggleButton = document.querySelector("#trashToggleButton");
 
 async function refreshTrashView() {
   const detail = document.querySelector("#privateMapDetail");
-  detail.hidden = false;
-  detail.innerHTML = '<span class="field-note">加载中……</span>';
+  pmTrashOpen = true;
+  state.openMapId = null;
+  setPrivateSubViewVisible(true);
+  detail.innerHTML = '<div class="pd-topbar"><button class="pd-back" id="pdTrashBack" type="button">‹ 全部清单</button></div><div class="pm-empty-card">正在加载回收站…</div>';
+  const back0 = detail.querySelector("#pdTrashBack");
+  if (back0) back0.addEventListener("click", closePrivateSubView);
+
   const response = await apiFetch(`${API_BASE}/maps/trash`, { headers: authHeaders() });
   const payload = await response.json().catch(() => ({}));
-  if (!response || !response.ok) { detail.innerHTML = `<span class="field-note">${escapeHTML(payload.error || "加载失败，请稍后重试")}</span>`; return; }
+  const headHTML = `<div class="pd-topbar"><button class="pd-back" id="pdTrashBack" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg><span>全部清单</span></button></div>
+    <div class="pd-sec-head"><h3>最近删除（保留 30 天）</h3></div>`;
+  if (!response || !response.ok) {
+    detail.innerHTML = headHTML + `<div class="pm-empty-card">${escapeHTML(payload.error || "加载失败，请稍后重试")}</div>`;
+    detail.querySelector("#pdTrashBack").addEventListener("click", closePrivateSubView);
+    return;
+  }
   const rows = payload.data || [];
-  if (!rows.length) { detail.innerHTML = '<p class="field-note">回收站是空的。删除的地图会在这里保留 30 天。</p>'; return; }
-  detail.innerHTML = '<p class="private-map-detail-title"><span>最近删除（保留 30 天，过期自动清除）</span></p>' + rows.map((row) => `<div class="private-map-spot"><div class="private-map-spot-info"><strong>${escapeHTML(row.name)}</strong><span>${row.spot_count || 0} 个点位 · 删除于 ${escapeHTML(String(row.deleted_at || "").slice(0, 10))}</span></div><span class="card-actions"><button class="text-button restore-map-button" data-map-id="${row.id}" type="button">恢复</button><button class="remove-map-spot purge-map-button" data-map-id="${row.id}" type="button">彻底删除</button></span></div>`).join("");
+  if (!rows.length) {
+    detail.innerHTML = headHTML + '<div class="pm-empty-card">回收站是空的。<br>移入回收站的私人地图会在这里保留 30 天，随时可以恢复。</div>';
+    detail.querySelector("#pdTrashBack").addEventListener("click", closePrivateSubView);
+    return;
+  }
+  detail.innerHTML = headHTML + '<div class="pd-spot-list">' + rows.map((row) => `<article class="pd-spot"><div class="pd-spot-info"><div class="pd-spot-name">${escapeHTML(row.name)}</div><div class="pd-spot-sub">${row.spot_count || 0} 个点位 · 删除于 ${escapeHTML(String(row.deleted_at || "").slice(0, 10))}</div></div><div class="pd-spot-acts"><button class="pd-spot-pin restore-map-button" data-map-id="${row.id}" type="button">恢复</button><button class="pd-spot-rm purge-map-button" data-map-id="${row.id}" type="button" aria-label="彻底删除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div></article>`).join("") + "</div>";
+  detail.querySelector("#pdTrashBack").addEventListener("click", closePrivateSubView);
   detail.querySelectorAll(".restore-map-button").forEach((button) => button.addEventListener("click", async () => {
     const response2 = await apiFetch(`${API_BASE}/maps/${button.dataset.mapId}/restore`, { method: "POST", headers: authHeaders() });
     const payload2 = await response2.json().catch(() => ({}));
     if (!response2 || !response2.ok) { showToast(payload2.error || "恢复失败"); return; }
-    showToast("已恢复");
+    showToast("已恢复到私人地图");
     await loadMaps();
     await refreshTrashView();
   }));
@@ -2643,19 +3052,71 @@ async function refreshTrashView() {
   }));
 }
 
-trashToggleButton.addEventListener("click", () => {
-  const detail = document.querySelector("#privateMapDetail");
-  if (trashToggleButton.classList.contains("active")) {
-    trashToggleButton.classList.remove("active");
-    detail.hidden = true;
-    detail.innerHTML = "";
-    return;
+if (trashToggleButton) {
+  trashToggleButton.addEventListener("click", () => {
+    if (pmTrashOpen) {
+      closePrivateSubView();
+      return;
+    }
+    trashToggleButton.classList.add("active");
+    refreshTrashView();
+  });
+}
+
+// 私人地图筛选条与二合一新建抽屉事件接线
+const pmFiltersEl = document.getElementById("pmFilters");
+if (pmFiltersEl) {
+  pmFiltersEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pm-filter]");
+    if (!btn) return;
+    pmActiveFilter = btn.getAttribute("data-pm-filter") || "all";
+    pmFiltersEl.querySelectorAll("[data-pm-filter]").forEach((el) => {
+      const on = el.getAttribute("data-pm-filter") === pmActiveFilter;
+      el.classList.toggle("is-active", on);
+      el.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    renderPrivateMaps();
+  });
+}
+const pmOpenCreateBtn = document.getElementById("pmOpenCreateBtn");
+if (pmOpenCreateBtn) pmOpenCreateBtn.addEventListener("click", () => openPrivateCreateSheet("manual"));
+const pmAiShortcut = document.getElementById("pmAiShortcut");
+if (pmAiShortcut) pmAiShortcut.addEventListener("click", () => openPrivateCreateSheet("ai"));
+const pmCreateMask = document.getElementById("pmCreateMask");
+if (pmCreateMask) {
+  pmCreateMask.addEventListener("click", (e) => { if (e.target === pmCreateMask) closePrivateCreateSheet(); });
+  const closeBtn = pmCreateMask.querySelector("#pmCreateClose");
+  if (closeBtn) closeBtn.addEventListener("click", closePrivateCreateSheet);
+  const tabsEl = pmCreateMask.querySelector("#pmCreateTabs");
+  if (tabsEl) {
+    tabsEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pm-tab]");
+      if (b) switchPrivateCreateTab(b.getAttribute("data-pm-tab"));
+    });
   }
-  trashToggleButton.classList.add("active");
-  state.openMapId = null;
-  renderPrivateMaps();
-  refreshTrashView();
-});
+  const chipsEl = pmCreateMask.querySelector("#pmThemeChips");
+  if (chipsEl) {
+    chipsEl.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-pm-theme]");
+      if (!chip) return;
+      const inp = document.getElementById("autoThemeInput");
+      if (inp) { inp.value = chip.getAttribute("data-pm-theme") || ""; inp.focus(); }
+    });
+  }
+}
+
+window.QYPrivateUI = {
+  handleBack() {
+    if (pmCreateOpen) { closePrivateCreateSheet(); return true; }
+    if (state.openMapId != null || pmTrashOpen) { closePrivateSubView(); return true; }
+    return false;
+  },
+  closeAll() {
+    if (pmCreateOpen) closePrivateCreateSheet();
+    if (state.openMapId != null || pmTrashOpen) closePrivateSubView();
+  },
+  openCreateSheet: openPrivateCreateSheet
+};
 
 async function highlightMapSpots(mapId) {
   const mapItem = state.myMaps.find((m) => m.id === mapId);
@@ -2859,23 +3320,24 @@ function collectFormTags() {
   return tags;
 }
 
-document.querySelector("#mapForm").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const name = new FormData(form).get("name"); try { const response = await apiFetch(`${API_BASE}/maps`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ name }) }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "创建失败"); form.reset(); await loadMaps(); showToast(`私人地图“${payload.name}”已创建`); } catch (error) { showToast(error.message || "创建失败"); } });
+document.querySelector("#mapForm").addEventListener("submit", async (event) => { event.preventDefault(); const form = event.currentTarget; const name = new FormData(form).get("name"); try { const response = await apiFetch(`${API_BASE}/maps`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ name }) }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "创建失败"); form.reset(); closePrivateCreateSheet(); await loadMaps(); showToast(`私人地图“${payload.name}”已创建`); } catch (error) { showToast(error.message || "创建失败"); } });
 // AI 生成私人地图：输入主题，模型从已上线点位中挑 2-8 个自动建图
 document.querySelector("#autoMapForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const theme = new FormData(form).get("theme");
   const button = form.querySelector("button");
-  button.disabled = true; button.textContent = "AI 挑选中……";
+  button.disabled = true; button.textContent = "正在挑选点位…";
   try {
     const response = await apiFetch(`${API_BASE}/maps/auto`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ theme }) });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || "生成失败");
     form.reset();
+    closePrivateCreateSheet();
     await loadMaps();
-    showToast(`AI 已创建「${payload.name}」，挑了 ${payload.spot_ids?.length || 0} 个点位`);
+    showToast(`已创建「${payload.name}」，挑了 ${payload.spot_ids?.length || 0} 个点位`);
   } catch (error) { showToast(error.message || "生成失败"); }
-  finally { button.disabled = false; button.innerHTML = '<iconify-icon icon="ph:sparkle" inline></iconify-icon> AI 挑地点建图'; }
+  finally { button.disabled = false; button.textContent = "生成私人地图"; }
 });
 render();
 loadPublicSpots();
@@ -3260,6 +3722,22 @@ document.querySelector("#detailUploadPhotoButton").addEventListener("click", asy
   }
 });
 document.querySelector("#closeDetailButton").addEventListener("click", hideDetailPanel);
+const shareDetailBtn = document.querySelector("#shareDetailButton");
+if (shareDetailBtn) {
+  shareDetailBtn.addEventListener("click", () => {
+    const spot = findSpotAnywhere(detailSpotId);
+    if (!spot) { showToast("暂无可分享的地点信息"); return; }
+    if (window.QYShareSheet && typeof window.QYShareSheet.open === "function") {
+      window.QYShareSheet.open({
+        mode: "spot",
+        title: spot.name || "清远好去处",
+        spot
+      });
+    } else if (window.Android && typeof window.Android.shareText === "function") {
+      window.Android.shareText(spot.name || "清远社区共享地图", `推荐一个清远好去处「${spot.name}」：${location.origin}/?spot=${encodeURIComponent(String(spot.id))}`);
+    }
+  });
+}
 
 /* ---------------- 用户公开主页（点击实名点评头像进入） ---------------- */
 const profileBackdrop = document.querySelector("#profileBackdrop");

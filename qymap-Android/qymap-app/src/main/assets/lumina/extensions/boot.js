@@ -1600,6 +1600,46 @@
       });
       var shCur = body.querySelector("#ext37ShareCur");
       if (shCur) shCur.addEventListener("click", function () {
+        if (curSnap && curSnap.route && window.QYShareSheet && typeof window.QYShareSheet.open === "function") {
+          var st = ui && typeof ui.getState === "function" ? ui.getState() : {};
+          var sum = st.ledgerSummary || {};
+          var membersCount = (curSnap.ctx && Array.isArray(curSnap.ctx.members) && curSnap.ctx.members.length)
+            ? curSnap.ctx.members.length : 1;
+          var paidTotalFen = Number(sum.paidNetTotalFen || 0);
+          var perPersonYuan = paidTotalFen > 0 ? Math.round(paidTotalFen / 100 / Math.max(1, membersCount)) : null;
+          var recapStops = (curSnap.route.seqIds || []).slice(0, 5).map(function (sid, idx) {
+            var sp = (curSnap.ctx && curSnap.ctx.spotsById && curSnap.ctx.spotsById[sid]) || {};
+            var costFen = Number(sp.costFen || 0);
+            return {
+              index: idx + 1,
+              name: sp.name || sid,
+              meta: costFen > 0 ? ("¥" + Math.round(costFen / 100)) : "免费 / 自由行"
+            };
+          });
+          var recapObj = {
+            title: st.tripTitle || "清远同行复盘",
+            date: new Date().toISOString().slice(0, 10),
+            partySize: membersCount,
+            stopCount: (curSnap.route.seqIds || []).length,
+            perPersonYuan: perPersonYuan,
+            returnTime: fmtMin(curSnap.route.returnMin),
+            stops: recapStops,
+            hasRealTrip: true
+          };
+          var plainText = "【清远同行复盘】" + recapObj.title + " · 路线：" +
+            recapStops.map(function (x) { return x.name; }).join(" → ") +
+            " · 预计返回 " + recapObj.returnTime +
+            (perPersonYuan != null ? (" · 人均约 ¥" + perPersonYuan) : "") +
+            "（已脱敏，不含成员姓名与群聊原话）";
+          window.QYShareSheet.open({
+            mode: "recap",
+            themeId: "paper",
+            title: recapObj.title,
+            recap: recapObj,
+            text: plainText
+          });
+          return;
+        }
         if (ui && typeof ui.shareDesensitized === "function") {
           ui.shareDesensitized();
         } else if (ui && ui.getState && ui.getState().finalRoute) {

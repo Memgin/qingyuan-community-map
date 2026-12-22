@@ -432,7 +432,7 @@ window.__qyEnsureLuminaAmap();
    仅许可来源的 frame 能拿到通道；不支持时原生降级注入旧 window.Android，本层自动跳过。
    storeGet / getHomeSpots 读取原生注入的本地缓存 window.__qyStoreCache，保证同步返回值。 */
 (function () {
-  var OPS = ["shareText", "shareTo", "storeGet", "storeSet", "getHomeSpots", "setHomeSpots",
+  var OPS = ["shareText", "shareTo", "shareImage", "saveImage", "storeGet", "storeSet", "getHomeSpots", "setHomeSpots",
     "openRouteOnMap", "openLumina", "setChromeHidden", "setMapPrivacyAccepted", "saveTheme",
     "applyAndReload", "pageReady", "setAuthState", "onViewChange", "reloadMap"];
   function cache() {
@@ -1913,6 +1913,7 @@ window.QYLuminaOnShow=function(){
 <script src="extensions/shared/store.js"></script>
 <script src="extensions/shared/flags.js"></script>
 <script src="extensions/shared/host.js"></script>
+<script src="extensions/shared/share-sheet.js"></script>
 <script src="extensions/v31/redact.js"></script>
 <script src="extensions/v31/import.js"></script>
 <script src="extensions/v31/capture.js"></script>

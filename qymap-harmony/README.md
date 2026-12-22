@@ -4,8 +4,8 @@
 改造为 **HarmonyOS（ArkTS / ArkUI，Stage 模型）原生应用**。
 
 后端**零改动**直接复用：原生应用发出的 HTTP 请求不受浏览器同源策略限制，
-因此网页端、鸿蒙端、管理后台三端共用同一个 Cloudflare Pages Functions 后端、
-同一个 D1 数据库、同一个 R2 图片桶、同一套高德核验与智谱 AI 能力。
+因此网页端、鸿蒙端、管理后台多端共用同一个 Cloudflare Pages Functions 后端、
+同一个 D1 数据库、同一个 R2 图片桶、同一套高德核验与 DeepSeek AI 能力。
 
 ```
 ┌──────────────┐   ┌─────────────────┐   ┌──────────────┐
@@ -17,7 +17,7 @@
               ┌─────────────▼──────────────┐
               │ Cloudflare Pages Functions │
               │ D1 点位/用户 · R2 图片       │
-              │ 高德 REST 核验 · 智谱 AI     │
+              │ 高德 REST 核验 · DeepSeek AI │
               └────────────────────────────┘
 ```
 
@@ -41,13 +41,15 @@
 
 DevEco Studio → **File → Open** → 选择本目录（`qingyuan-community-map`）→ 等待 Sync 完成。
 
-### 2. 配置签名（首次必须）
+### 2. 配置签名（首次必须 / 拉取代码后报签名错误时）
 
-`build-profile.json5` 里的 `signingConfigs` 目前是空的。首次运行前：
+`build-profile.json5` 的 `signingConfigs` 存的是**每台机器各自的调试签名材料**
+（证书在本人用户目录 `.ohos/config/` 下，不跨机器通用）。
+若拉取他人提交后构建报 `00303107 Invalid storeFile`（路径指向了别人的机器），重新生成本机签名即可：
 
 **File → Project Structure → Signing Configs → 勾选 "Automatically generate signature" → Sign In**
 
-DevEco 会自动生成调试证书并回填 `signingConfigs`，之后即可直接 Run。
+DevEco 会自动生成本机调试证书并回填 `signingConfigs`，之后即可直接 Run。
 
 ### 3. 运行
 
@@ -114,19 +116,25 @@ qingyuan-community-map/
         ├── service/
         │   ├── CommunityApi.ets           全部后端接口封装
         │   ├── LocalStore.ets             关系型数据库：点位缓存 + 离线队列 + 兜底数据
-        │   └── SpotRepository.ets         三级数据来源编排（网络 → 缓存 → 内置快照）
+        │   ├── SpotRepository.ets         三级数据来源编排（网络 → 缓存 → 内置快照）
+        │   ├── RouteService.ets           推荐点位路线排序
+        │   ├── SpeechService.ets          AI 向导语音输入（麦克风权限 + 语音识别）
+        │   └── VisionInputService.ets     AI 向导图片输入（相册选图 + 识别）
         ├── view/
         │   ├── MapTab.ets                 地图页（Map Kit + 示意图双实现）
         │   ├── CommunityAtlas.ets         Canvas 社区地图示意图
         │   ├── DiscoverTab.ets            列表页（分页 / 搜索 / 分类 / 点赞）
-        │   ├── GuideTab.ets               AI 智能推荐页
-        │   ├── MineTab.ets                我的（账号 / 我的提交 / 私人地图 / 离线同步）
+        │   ├── GuideTab.ets               AI 向导（文字 / 语音 / 图片三模输入 + 智能推荐）
+        │   ├── MineTab.ets                我的（账号 / 我的提交 / 编辑入口 / 私人地图 / 离线同步）
         │   └── SpotCard.ets               列表卡片（复用组件）
         └── pages/
             ├── Index.ets                  主页面（底部四 Tab）
-            ├── SpotDetailPage.ets         点位详情
+            ├── SpotDetailPage.ets         点位详情（点评 / 照片墙 / 位置纠偏）
             ├── SubmitPage.ets             提交点位（表单 + 选图上传 + 坐标）
-            ├── LoginPage.ets              登录 / 注册
+            ├── EditSpotPage.ets           编辑已提交地点（仅分类与配图，锁定地点事实）
+            ├── EmergencyPage.ets          应急地图与求助（警局 / 医院 / 消防 / 避难所）
+            ├── LoginPage.ets              登录 / 注册 / 找回密码申请
+            ├── ChangePasswordPage.ets     强制改密（临时密码登录后）
             └── PrivateMapPage.ets         私人地图详情
 ```
 
@@ -144,10 +152,16 @@ qingyuan-community-map/
 | 举报 | 详情页内联表单 | `POST /api/spots/:id/report` |
 | 提交点位（高德自动核验） | `SubmitPage` | `POST /api/spots` |
 | 图片选择与上传（≤2MB） | `ImageUtil` + `PhotoViewPicker` | `POST /api/uploads` |
-| 登录 / 注册 / 退出 / 启动鉴权 | `LoginPage` + `Session` | `/api/auth/*` |
+| 登录 / 注册 / 退出 / 启动鉴权 / 找回密码申请 | `LoginPage` + `Session` | `/api/auth/*` |
 | 我的提交（含审核状态） | `MineTab` | `GET /api/my-spots` |
-| 私人地图（创建 / 收藏 / 查看） | `MineTab` + `PrivateMapPage` | `/api/maps`、`/api/maps/:id/spots` |
+| 私人地图（创建 / 收藏 / 查看 / 移除点位） | `MineTab` + `PrivateMapPage` | `/api/maps`、`/api/maps/:id/spots(/:spotId)` |
 | AI 智能推荐（文案 + 点位联动） | `GuideTab` | `POST /api/recommend` |
+| AI 向导三模输入（文字 / 语音 / 图片） | `GuideTab` + `SpeechService` / `VisionInputService` | `POST /api/recommend` |
+| 社区点评（评分 + 一人一条 + 匿名） | `SpotDetailPage` | `GET/POST /api/spots/:id/reviews`、`DELETE /api/reviews/:id` |
+| 位置纠偏（现场定位纠偏） | `SpotDetailPage` | `POST /api/spots/:id/correction` |
+| 编辑已提交地点（仅分类 / 配图） | `EditSpotPage`（`MineTab` 入口） | `PUT /api/spots/:id` |
+| 应急地图与求助 | `EmergencyPage`（`MapTab` 入口） | 高德 URI 导航 + 系统能力 |
+| 强制改密 | `ChangePasswordPage` | `POST /api/auth/change-password` |
 | 增量同步提示 | `SpotRepository.countUpdatesSince` | `GET /api/spots?since=` |
 | 离线提交幂等 | `LocalStore` outbox + `client_token` | `POST /api/spots`（`client_token`） |
 | 离线缓存兜底 | RelationalStore + rawfile 快照 | — |
@@ -185,7 +199,7 @@ qingyuan-community-map/
 | 维度 | 用到的能力 |
 | --- | --- |
 | UI 布局 | `Tabs` / `List` / `Scroll` / `Flex` 换行 / `Stack` 浮层 / `@Builder` 抽取 / 自定义卡片组件 |
-| 多页面与路由 | 5 个 `@Entry` 页面 + `UIContext.getRouter()` + 参数序列化传递（`NavUtil`） |
+| 多页面与路由 | 8 个 `@Entry` 页面 + `UIContext.getRouter()` + 参数序列化传递（`NavUtil`） |
 | 状态管理 | `@State` / `@Prop` / `@Watch` / `@StorageLink` 跨页面共享登录态与离线状态 |
 | 网络请求 | `@kit.NetworkKit` `http`，统一超时、统一把非 2xx 转成带中文文案的 `ApiError` |
 | 数据持久化 | `Preferences`（token / 身份串 / 同步时间）+ `RelationalStore`（点位缓存 + 离线队列） |
@@ -215,7 +229,6 @@ qingyuan-community-map/
   未直接使用全局废弃函数）；更彻底的做法是迁移到 `Navigation` + `NavPathStack`。
 - 演示环境需能访问 `qymap.pages.dev`。若现场网络不稳，首页会展示
   RelationalStore 缓存或 15 条内置点位数据，不会白屏。
-- 私人地图暂不支持删除点位（后端提供了接口，鸿蒙端未接入交互）。
 - 管理员审核功能仍在网页后台完成（`admin.html`），鸿蒙端未做管理入口。
 
 ---

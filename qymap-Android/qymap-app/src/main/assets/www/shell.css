@@ -257,13 +257,13 @@ body[data-qy-view="home"] .qy-topbar { display: flex; }
 .qy-user-menu .qy-danger { color: #c43c31; }
 
 /* ------------------------------------------------------------------ */
-/* 3. 首页：hero 主视觉卡 + 快捷卡                                      */
+/* 3. 首页：搜索条 + hero 主视觉卡 + 分类条 + 精选横滑 + 快捷卡 + 最新收录 */
 /* ------------------------------------------------------------------ */
 body[data-qy-view="home"] .intro-panel {
   min-height: 100vh;
-  justify-content: center;
-  gap: 16px;
-  padding: calc(92px + var(--qy-safe-top, 0px)) 18px calc(112px + var(--qy-safe-bottom, 0px));
+  justify-content: flex-start;
+  gap: 12px;
+  padding: calc(78px + var(--qy-safe-top, 0px)) 18px calc(118px + var(--qy-safe-bottom, 0px));
   background: transparent;
   color: var(--qy-ink);
   overflow: visible;
@@ -620,15 +620,38 @@ body[data-qy-view="guide"] .lumina-viewer {
   width: auto;
   margin: 0 auto 10px;
 }
-body[data-qy-view="guide"] .lumina-viewer model-viewer {
-  width: 96px;
-  height: 96px;
+body[data-qy-view="guide"] .lumina-viewer model-viewer,
+body[data-qy-view="guide"] .lumina-viewer .lumina-street-stage {
+  position: relative;
+  width: 124px;
+  height: 124px;
   border-radius: 0;
   background: transparent !important;
   --poster-color: transparent;
   --progress-bar-height: 0px;
   border: none !important;
   box-shadow: none !important;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+body[data-qy-view="guide"] .lumina-viewer .lumina-street-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+body[data-qy-view="guide"] .lumina-viewer .lumina-street-status {
+  position: absolute;
+  font-size: 11px;
+  color: var(--qy-mute);
+  background: var(--qy-surface);
+  border: 1px solid var(--qy-hairline);
+  border-radius: 999px;
+  padding: 3px 10px;
+  pointer-events: none;
 }
 body[data-qy-view="guide"] .lumina-dot-pill {
   position: relative;

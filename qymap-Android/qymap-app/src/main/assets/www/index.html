@@ -14,7 +14,14 @@
   <script src="native-bridge.js?v=20261218-2"></script>
   <script src="theme.js?v=20261221-380"></script>
   <script src="/vendor/iconify-icon.min.js"></script>
-  <script type="module" src="/vendor/model-viewer.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body data-qy-view="home" class="qy-booting">
   <!-- 顶部导航栏：用户身份胶囊 + 个性化/分享 -->
@@ -47,6 +54,14 @@
     </header>
 
     <section class="intro-panel">
+      <!-- 首页搜索入口 -->
+      <button class="qy-home-search" id="qyHomeSearchBtn" type="button" aria-label="搜索清远地点、美食或片区">
+        <svg class="qy-home-search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="qy-home-search-ph">搜索清远地点、美食或片区</span>
+        <span class="qy-home-search-city">清远 · 清城</span>
+      </button>
+
+      <!-- 品牌主视觉卡片 -->
       <div class="qy-hero" id="qyHeroEnter" role="button" tabindex="0" aria-label="进入社区实时地图">
         <span class="qy-hero-sheen" aria-hidden="true"></span>
         <h1><span>把清远的</span><br><span class="qy-hero-line2"><em>好地方</em>交给大家。</span></h1>
@@ -55,20 +70,54 @@
           <div class="stats-row"><div><strong id="spotCount">—</strong><span>已收录点位</span></div><div><strong>6</strong><span>地点分类</span></div></div>
         </div>
       </div>
+
+      <!-- 单行分类快捷筛选 -->
+      <div class="qy-home-cats" id="qyHomeCats" role="tablist" aria-label="首页分类快捷筛选">
+        <button class="qy-home-cat is-active" type="button" data-home-cat="all" role="tab" aria-selected="true">全部</button>
+        <button class="qy-home-cat" type="button" data-home-cat="scenic" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l6-11 4 7 3-5 5 9H3z"/></svg>景点</button>
+        <button class="qy-home-cat" type="button" data-home-cat="food" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18a8 8 0 0 1-16 0z"/><path d="M9 19h6"/><path d="M9 7c0-1.2 1-1.2 1-2.4M14 7c0-1.2 1-1.2 1-2.4"/></svg>美食</button>
+        <button class="qy-home-cat" type="button" data-home-cat="shopping" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>商圈</button>
+        <button class="qy-home-cat" type="button" data-home-cat="medical" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>医疗</button>
+        <button class="qy-home-cat" type="button" data-home-cat="school" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>学校</button>
+        <button class="qy-home-cat" type="button" data-home-cat="transit" role="tab" aria-selected="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 11h14M8 18v2M16 18v2"/></svg>车站</button>
+      </div>
+
+      <!-- 清远精选去处横滑区（真实 /api/spots 数据驱动） -->
+      <div class="qy-home-sec-head">
+        <h2 class="qy-home-sec-title" id="qyHomeFeaturedTitle">清远精选去处</h2>
+        <button class="qy-home-sec-more" id="qyHomeFeaturedMore" type="button">查看全部 ›</button>
+      </div>
+      <div class="qy-home-rail" id="qyHomeFeaturedRail" aria-label="清远精选去处">
+        <div class="qy-home-card qy-home-sk" aria-hidden="true"><div class="qy-home-card-media sk"></div><div class="qy-home-card-body"><div class="sk sk-line w60"></div><div class="sk sk-line w80"></div></div></div>
+        <div class="qy-home-card qy-home-sk" aria-hidden="true"><div class="qy-home-card-media sk"></div><div class="qy-home-card-body"><div class="sk sk-line w60"></div><div class="sk sk-line w80"></div></div></div>
+      </div>
+
+      <!-- 快捷操作双卡 -->
       <div class="qy-quick-row">
         <button class="qy-quick" id="addSpotButton" type="button">
-          <span class="qy-quick-ic" aria-hidden="true">＋</span>
-          <span class="qy-quick-tx"><strong>添加一个地点</strong><small>分享你的清远记忆</small></span>
+          <span class="qy-quick-ic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="qy-quick-tx"><strong>添加地点</strong><small>分享你的清远记忆</small></span>
         </button>
         <button class="qy-quick qy-quick-sos" id="qyQuickSos" type="button">
           <span class="qy-quick-ic" aria-hidden="true">SOS</span>
-          <span class="qy-quick-tx"><strong>应急求助</strong><small>应急设施与一键求助</small></span>
+          <span class="qy-quick-tx"><strong>应急求助</strong><small>附近设施与求助</small></span>
         </button>
+      </div>
+
+      <!-- 社区最新收录纵向列表（自然衔接底栏，真实 /api/spots 最新数据） -->
+      <div class="qy-home-sec-head qy-home-sec-head-recent">
+        <h2 class="qy-home-sec-title">社区最新收录</h2>
+        <button class="qy-home-sec-more" id="qyHomeRecentMore" type="button">最近加入 ›</button>
+      </div>
+      <div class="qy-home-recent" id="qyHomeRecentList" aria-label="社区最新收录">
+        <div class="qy-home-recent-row qy-home-sk" aria-hidden="true"><div class="qy-home-recent-thumb sk"></div><div class="qy-home-recent-body"><div class="sk sk-line w60"></div><div class="sk sk-line w80"></div></div></div>
+        <div class="qy-home-recent-row qy-home-sk" aria-hidden="true"><div class="qy-home-recent-thumb sk"></div><div class="qy-home-recent-body"><div class="sk sk-line w60"></div><div class="sk sk-line w80"></div></div></div>
+        <div class="qy-home-recent-row qy-home-sk" aria-hidden="true"><div class="qy-home-recent-thumb sk"></div><div class="qy-home-recent-body"><div class="sk sk-line w60"></div><div class="sk sk-line w80"></div></div></div>
       </div>
     </section>
 
     <section class="detail-panel" id="detailPanel" hidden>
-      <div class="detail-panel-head"><p class="eyebrow">REVIEWS</p><button class="text-button" id="closeDetailButton" type="button">← 返回</button></div>
+      <div class="detail-panel-head"><p class="eyebrow">REVIEWS</p><div style="display:flex;align-items:center;gap:8px"><button class="text-button" id="shareDetailButton" type="button" aria-label="分享此地点">分享</button><button class="text-button" id="closeDetailButton" type="button">← 返回</button></div></div>
       <img id="detailImage" class="detail-image" alt="" hidden>
       <h2 id="detailTitle"></h2>
       <p class="detail-meta"><span id="detailCategory" class="category-tag"></span></p>
@@ -135,12 +184,22 @@
     </section>
 
     <aside class="recent-panel">
-      <div class="section-heading"><div><h2>热门地点</h2></div><div class="list-actions"><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="搜索地点或标签" aria-label="搜索地点或标签"></label></div></div>
-      <div class="qy-action-row" role="group" aria-label="地点列表入口">
-        <button class="qy-glass-btn" id="qyRecentBtn" type="button" data-qy-go="recent"><iconify-icon icon="ph:clock-counter-clockwise" inline></iconify-icon><span class="qy-gb-label">最近加入</span></button>
-        <button class="qy-glass-btn" id="qyAllBtn" type="button" data-qy-go="all"><iconify-icon icon="ph:squares-four" inline></iconify-icon><span class="qy-gb-label">全部地点</span></button>
-        <button class="qy-glass-btn" id="mySpotsButton" type="button" hidden><iconify-icon icon="ph:tray" inline></iconify-icon><span class="qy-gb-label">我的提交</span></button>
+      <div class="hot-head">
+        <h2>热门地点</h2>
+        <div class="qy-action-row" role="group" aria-label="地点列表入口">
+          <button class="qy-glass-btn" id="qyRecentBtn" type="button" data-qy-go="recent"><span class="qy-gb-label">最新</span></button>
+          <button class="qy-glass-btn" id="qyAllBtn" type="button" data-qy-go="all"><span class="qy-gb-label">全部</span></button>
+          <button class="qy-glass-btn" id="mySpotsButton" type="button" hidden><span class="qy-gb-label">我的提交</span></button>
+        </div>
       </div>
+      <div class="list-actions">
+        <label class="search-box">
+          <svg class="hot-search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" placeholder="搜索清远地点、美食或标签" aria-label="搜索地点或标签">
+          <span class="hot-sort-tag">按热度</span>
+        </label>
+      </div>
+      <div id="qyHotCats" class="qy-hot-cats" role="tablist" aria-label="热门地点分类筛选"></div>
       <div id="spotList" class="spot-list"></div>
       <div class="pagination"><button id="previousPageButton" class="page-button" type="button" aria-label="上一页">←</button><span id="pageInfo">1 / 1</span><button id="nextPageButton" class="page-button" type="button" aria-label="下一页">→</button></div>
     </aside>
@@ -159,7 +218,7 @@
     <section class="recommend-panel">
       <div class="guide-head">
         <div class="lumina-viewer">
-          <model-viewer id="ipModel" src="models/nichuangzai-festive.glb" alt="Lumina——本项目文创 IP 霓窗仔的 3D 形象（可拖拽旋转）" camera-controls auto-rotate-delay="0" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" interaction-prompt="none" loading="lazy" reveal="auto"></model-viewer>
+          <div id="ipModel" class="lumina-street-stage" role="img" aria-label="Lumina——街头版霓窗仔 3D 交互形象（可触摸互动，支持眨眼与视线跟随）"></div>
           <span class="lumina-dot-pill">Lumina</span>
         </div>
         <div class="guide-copy">
@@ -177,23 +236,82 @@
       <div id="guideMap" class="guide-map"></div>
     </section>
     <section class="private-panel" id="privatePanel" hidden>
-      <div class="private-head">
-        <div class="private-intro">
-          <h2>我的私人地图</h2>
-          <p class="private-intro-text">创建只属于你的地点清单，支持多人协作与只读分享。</p>
+      <!-- 列表主视图（方案 A：私藏路书画廊） -->
+      <div class="pm-list-view" id="pmListView">
+        <div class="pm-head">
+          <div class="pm-title-wrap">
+            <h2>我的私人地图</h2>
+            <p class="pm-sub" id="pmSummary">正在整理清远清单…</p>
+          </div>
+          <div class="pm-head-acts">
+            <button id="trashToggleButton" class="pm-icon-btn" type="button" aria-label="最近删除（保留 30 天）" title="最近删除">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+            <button id="pmOpenCreateBtn" class="pm-new-btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>新建</span>
+            </button>
+          </div>
         </div>
-        <div class="private-create">
-          <form id="mapForm"><input id="mapNameInput" name="name" type="text" placeholder="给地图起个名字，例如：周末遛娃、北江美食巡礼" maxlength="40" required><button class="primary-button" type="submit">创建地图 <iconify-icon icon="ph:plus" inline></iconify-icon></button></form>
-          <p class="map-form-hint"><iconify-icon icon="ph:cursor" inline></iconify-icon> 收藏方式：到上方「热门地点」的卡片上点「收藏」，把喜欢的点位加进这张地图</p>
+
+        <div class="pm-filters" id="pmFilters" role="tablist" aria-label="私人地图筛选">
+          <button class="pm-pill is-active" type="button" data-pm-filter="all" role="tab" aria-selected="true">全部</button>
+          <button class="pm-pill" type="button" data-pm-filter="mine" role="tab" aria-selected="false">我创建的</button>
+          <button class="pm-pill" type="button" data-pm-filter="collab" role="tab" aria-selected="false">协作中</button>
+          <button class="pm-pill" type="button" data-pm-filter="shared" role="tab" aria-selected="false">已分享</button>
         </div>
+
+        <div id="privateMapList" class="private-map-list"></div>
+
+        <button class="pm-ai-hint" id="pmAiShortcut" type="button">
+          <span class="pm-ai-hint-tx">
+            <strong>懒得逐个收藏？按主题一键挑点</strong>
+            <small>输入「带爸妈半日游」或「北江日落」，自动整理清远清单</small>
+          </span>
+          <span class="pm-ai-hint-go">去建图 ›</span>
+        </button>
       </div>
-      <div class="private-ai-row">
-        <form id="autoMapForm"><input id="autoThemeInput" name="theme" type="text" placeholder="不想自己挑？输入主题让 AI 建图，例如：适合带爸妈的周末" maxlength="200" required><button class="primary-button" type="submit"><iconify-icon icon="ph:sparkle" inline></iconify-icon> AI 挑地点建图</button></form>
-      </div>
-      <div id="privateMapList" class="private-map-list"></div>
-      <button id="trashToggleButton" class="text-button trash-toggle" type="button"><iconify-icon icon="ph:trash" inline></iconify-icon> 最近删除（保留 30 天）</button>
-      <div id="privateMapDetail" class="private-map-detail" hidden></div>
+
+      <!-- 清单详情 / 回收站全视图（点进某张清单或回收站时切换显示） -->
+      <div id="privateMapDetail" class="private-map-detail pm-detail-view" hidden></div>
     </section>
+
+    <!-- 新建私人地图二合一底部抽屉（手动建图 / 按主题智能挑点） -->
+    <div class="pm-sheet-mask" id="pmCreateMask" hidden>
+      <div class="pm-sheet" role="dialog" aria-modal="true" aria-label="新建私人地图">
+        <div class="pm-sheet-handle"></div>
+        <div class="pm-sheet-head">
+          <h3>新建私人地图</h3>
+          <button class="pm-sheet-close" id="pmCreateClose" type="button" aria-label="关闭">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="pm-seg" id="pmCreateTabs" role="tablist">
+          <button class="pm-seg-btn is-on" type="button" data-pm-tab="manual" role="tab" aria-selected="true">手动创建清单</button>
+          <button class="pm-seg-btn" type="button" data-pm-tab="ai" role="tab" aria-selected="false">按主题智能挑点</button>
+        </div>
+
+        <form id="mapForm" class="pm-create-pane" data-pm-pane="manual">
+          <label class="pm-field-lb" for="mapNameInput">给这张清单起个名字</label>
+          <input id="mapNameInput" name="name" type="text" placeholder="例如：北江一日游、清城夜宵清单" maxlength="40" required>
+          <p class="pm-sheet-tip">创建后，可在底部「热门」或地点详情页点击「收藏」，将喜欢的清远点位加入这张清单。</p>
+          <button class="primary-button pm-submit-btn" type="submit">创建私人地图</button>
+        </form>
+
+        <form id="autoMapForm" class="pm-create-pane" data-pm-pane="ai" hidden>
+          <label class="pm-field-lb" for="autoThemeInput">想整理哪类清远去处？</label>
+          <input id="autoThemeInput" name="theme" type="text" placeholder="例如：适合带爸妈的清远周末，少走路有美食" maxlength="200" required>
+          <div class="pm-theme-chips" id="pmThemeChips">
+            <button type="button" class="pm-theme-chip" data-pm-theme="北江日落与江景漫步">北江日落与江景</button>
+            <button type="button" class="pm-theme-chip" data-pm-theme="清城老字号地道美食">清城老字号美食</button>
+            <button type="button" class="pm-theme-chip" data-pm-theme="周末亲子轻松半日游">周末亲子半日游</button>
+            <button type="button" class="pm-theme-chip" data-pm-theme="雨天清远室内逛吃好去处">雨天室内逛吃</button>
+          </div>
+          <p class="pm-sheet-tip">系统会从清远社区已审核的真实点位中筛选并生成私人清单，生成后可自由增删点位、协作或分享卡片。</p>
+          <button class="primary-button pm-submit-btn" type="submit">生成私人地图</button>
+        </form>
+      </div>
+    </div>
   </main>
 
   <div class="modal-backdrop" id="mapPickBackdrop" hidden>
@@ -443,6 +561,8 @@
   <script src="app.js?v=20261218-4"></script>
   <script src="roadshow-annotations.js?v=20261113-1"></script>
   <script src="views.js?v=20261217-2"></script>
+  <script src="share-sheet.js?v=20261222-1"></script>
   <script src="shell.js?v=20261218-3"></script>
+  <script type="module" src="/vendor/neon-street/lumina-street-widget.js"></script>
 </body>
 </html>

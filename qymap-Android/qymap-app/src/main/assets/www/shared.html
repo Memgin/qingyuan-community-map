@@ -2,87 +2,626 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="清远社区地图 · 只读分享的私人地点清单">
-  <title>分享的私人地图 · 清远社区地图</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="清远社区共享地图 · 好友分享的只读地点清单">
+  <title>分享的私人地图 · 清远社区共享地图</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=20261114-58">
-  <link rel="stylesheet" href="shell.css?v=20261217-1">
   <style>
-    /* 只读分享页独立布局，不使用首页的 app-shell 网格 */
-    body { min-height: 100vh; }
-    .shared-page { max-width: 760px; margin: 0 auto; padding: 42px 24px 60px; }
-    .shared-page h1 { margin: 6px 0 8px; font-family: "Noto Serif SC", serif; font-size: 30px; }
-    .shared-desc { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
-    #sharedMapContainer { height: 380px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 22px; background: #dfe8df; }
-    .shared-spot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 8px; }
-    .shared-spot-info { display: grid; gap: 3px; min-width: 0; }
-    .shared-spot-info strong { font-size: 14px; overflow-wrap: anywhere; }
-    .shared-spot-info span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    .shared-meta { color: var(--muted); font-size: 11px; margin-top: 30px; }
+    :root {
+      --bg: #F6F5F0;
+      --surface: #FFFFFF;
+      --surface-2: #EFECE4;
+      --brand: #1B5E55;
+      --brand-deep: #13443D;
+      --brand-soft: rgba(27, 94, 85, 0.10);
+      --accent: #C65D3B;
+      --accent-soft: rgba(198, 93, 59, 0.12);
+      --ink: #18201E;
+      --ink-2: #4A5653;
+      --mute: #76837F;
+      --line: rgba(24, 32, 30, 0.085);
+      --shadow-sm: 0 2px 10px rgba(20, 32, 29, 0.05);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html[data-dark="1"] {
+      --bg: #101615;
+      --surface: #182120;
+      --surface-2: #202B29;
+      --brand: #4FB3A4;
+      --brand-deep: #3D988A;
+      --brand-soft: rgba(79, 179, 164, 0.16);
+      --accent: #E0815F;
+      --accent-soft: rgba(224, 129, 95, 0.16);
+      --ink: #EEF2F0;
+      --ink-2: #B5C0BC;
+      --mute: #83918D;
+      --line: rgba(238, 242, 240, 0.10);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶栏 */
+    .shared-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+      background: rgba(246, 245, 240, 0.94);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    html[data-dark="1"] .shared-topbar {
+      background: rgba(16, 22, 21, 0.94);
+    }
+    .shared-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: inherit;
+      min-width: 0;
+    }
+    .shared-brand-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #FAF9F5;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    html[data-dark="1"] .shared-brand-ic { color: #0D1615; }
+    .shared-brand-tx strong {
+      display: block;
+      font-size: 13.5px;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    .shared-brand-tx small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--mute);
+      margin-top: 1px;
+    }
+    .open-app-btn {
+      flex: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    /* 主体容器 */
+    .shared-page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 16px calc(96px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .shared-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .s-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .s-badge-mute {
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+    .shared-h1 {
+      font-family: "Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.28;
+      color: var(--ink);
+    }
+    .shared-desc {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+    .shared-desc:empty { display: none; }
+
+    /* 地图英雄区 */
+    .shared-map-shell {
+      position: relative;
+      height: 256px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+      background: #E6EEE8;
+    }
+    html[data-dark="1"] .shared-map-shell { background: #1A2724; }
+    .shared-map-shell[hidden] { display: none; }
+    #sharedMapContainer {
+      width: 100%;
+      height: 100%;
+    }
+    .map-route-toggle {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      z-index: 15;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 11px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--brand);
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(24, 32, 30, 0.12);
+      cursor: pointer;
+    }
+    html[data-dark="1"] .map-route-toggle {
+      background: rgba(24, 33, 32, 0.92);
+    }
+    .map-floating-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 15;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 4px 12px rgba(24, 32, 30, 0.12);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    html[data-dark="1"] .map-floating-pill {
+      background: rgba(24, 33, 32, 0.92);
+    }
+    .map-floating-pill i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+      display: inline-block;
+    }
+    .shared-consent-box {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      color: var(--ink-2);
+      font-size: 13px;
+    }
+    .shared-consent-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: var(--brand);
+      color: #FAF9F5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    html[data-dark="1"] .shared-consent-btn { color: #0D1615; }
+    .route-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1B5E55;
+      color: #FAF9F5;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 3px 8px rgba(16, 22, 21, 0.30);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .route-badge.is-active {
+      background: #C65D3B;
+      transform: scale(1.22);
+    }
+
+    /* 清单点位列表 */
+    .shared-list-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: -4px;
+    }
+    .shared-list-head h2 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .shared-list-head span {
+      font-size: 11.5px;
+      color: var(--mute);
+    }
+    .shared-spot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .s-spot-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px 10px 10px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+    }
+    .s-spot-card:active { transform: scale(0.988); }
+    .s-spot-card.is-active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px var(--brand-soft), var(--shadow-sm);
+    }
+    .s-spot-thumb-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex: none;
+      background: var(--surface-2);
+    }
+    .s-spot-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .s-spot-num {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: var(--brand);
+      color: #FAF9F5;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+    }
+    .s-spot-card.is-active .s-spot-num { background: var(--accent); }
+    .s-spot-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .s-spot-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .s-spot-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .s-spot-cat {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      flex: none;
+    }
+    .s-spot-addr {
+      font-size: 12px;
+      color: var(--mute);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .s-spot-nav {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .shared-empty {
+      padding: 22px 16px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      text-align: center;
+      color: var(--mute);
+      font-size: 13px;
+    }
+    .shared-meta {
+      font-size: 11.5px;
+      color: var(--mute);
+      line-height: 1.6;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .shared-meta a { color: var(--brand); font-weight: 600; text-decoration: none; }
+
+    /* 底部常驻转化条 */
+    .shared-bottom-cta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(246, 245, 240, 0.96);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      padding: 11px 16px calc(14px + var(--safe-bottom));
+    }
+    html[data-dark="1"] .shared-bottom-cta {
+      background: rgba(16, 22, 21, 0.96);
+    }
+    .shared-bottom-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+    .cta-sec {
+      flex: none;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cta-pri {
+      flex: 1;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--brand);
+      color: #FAF9F5;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(27, 94, 85, 0.24);
+    }
+    html[data-dark="1"] .cta-pri { color: #0D1615; box-shadow: none; }
+    .shared-toast {
+      position: fixed;
+      left: 50%;
+      top: calc(68px + var(--safe-top));
+      transform: translateX(-50%);
+      z-index: 90;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(24, 32, 30, 0.90);
+      color: #FAF9F5;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+      max-width: 86vw;
+      text-align: center;
+      pointer-events: none;
+    }
+    .shared-toast[hidden] { display: none; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/index.html">
-      <span class="brand-mark">清</span>
-      <span><strong>清远 · 社区共享地图</strong><small>SHARED MAP / 只读分享</small></span>
+  <header class="shared-topbar">
+    <a class="shared-brand" href="/index.html">
+      <span class="shared-brand-ic" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l5-9 4 6 3-4 6 7"/><circle cx="15" cy="7" r="2" fill="#E6C18B" stroke="none"/></svg>
+      </span>
+      <span class="shared-brand-tx">
+        <strong>清远社区共享地图</strong>
+        <small>好友分享的私人地点清单</small>
+      </span>
     </a>
+    <a class="open-app-btn" href="/index.html">打开地图 ›</a>
   </header>
+
   <main class="shared-page">
-    <p class="eyebrow">PRIVATE MAP · READ ONLY</p>
-    <h1 id="mapName">加载中……</h1>
+    <div class="shared-badges">
+      <span class="s-badge">只读分享清单</span>
+      <span class="s-badge s-badge-mute" id="sharedStatsBadge">正在整理清单…</span>
+    </div>
+    <h1 class="shared-h1" id="mapName">加载中…</h1>
     <p class="shared-desc" id="mapDesc"></p>
-    <div id="sharedMapContainer"></div>
-    <div id="spotList"></div>
-    <p class="shared-meta">此页面为只读视图，仅展示对方公开分享的地点清单，不包含任何个人信息。<a href="/index.html">我也想做一个 →</a></p>
+
+    <div class="shared-map-shell" id="sharedMapShell">
+      <div id="sharedMapContainer"></div>
+      <button class="map-route-toggle" id="sharedRouteToggle" type="button" hidden>顺路连线 · 开</button>
+      <div class="map-floating-pill" id="sharedMapPill" hidden><i></i>点击下方地点，地图自动定位</div>
+    </div>
+
+    <div class="shared-list-head">
+      <h2>清单点位</h2>
+      <span>点击卡片定位 · 右侧一键导航</span>
+    </div>
+    <div class="shared-spot-list" id="spotList">
+      <div class="shared-empty">正在读取分享点位…</div>
+    </div>
+
+    <p class="shared-meta">此页面仅展示对方主动公开的地点清单，不包含任何个人隐私信息。<a href="/index.html">创建我的清远地图 →</a></p>
   </main>
+
+  <div class="shared-bottom-cta">
+    <div class="shared-bottom-inner">
+      <button class="cta-sec" id="sharedCopyBtn" type="button">复制清单</button>
+      <button class="cta-pri" id="sharedSaveBtn" type="button">收藏到我的私人地图</button>
+    </div>
+  </div>
+  <div class="shared-toast" id="sharedToast" hidden role="status"></div>
 
   <script src="demo-data.js?v=20261107-2"></script>
   <script>
     (function () {
-      const CONSENT_KEY = "qy_amap_privacy_v1";
-      const CONSENT_VERSION = "2026-12-v1";
-      const AMAP_SECURITY_CODE = "23bdb3356d33258cc84de4c5ec773e5a";
-      const AMAP_SCRIPT_URL = "https://webapi.amap.com/maps?v=2.0&key=4c6efd7f9af07c52ec413992cfde2971&plugin=AMap.Geolocation,AMap.PlaceSearch,AMap.Geocoder";
+      "use strict";
+      // 同步主站深色模式或系统深色模式
+      try {
+        var savedTheme = JSON.parse(localStorage.getItem("qy_theme_v1") || "null");
+        if (savedTheme && savedTheme.dark) document.documentElement.setAttribute("data-dark", "1");
+        else if (!savedTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.setAttribute("data-dark", "1");
+        }
+      } catch (e) { }
+
+      var CONSENT_KEY = "qy_amap_privacy_v1";
+      var CONSENT_VERSION = "2026-12-v1";
+      var AMAP_SECURITY_CODE = "23bdb3356d33258cc84de4c5ec773e5a";
+      var AMAP_SCRIPT_URL = "https://webapi.amap.com/maps?v=2.0&key=4c6efd7f9af07c52ec413992cfde2971&plugin=AMap.Geolocation,AMap.PlaceSearch,AMap.Geocoder";
+      var CAT_LABEL = { scenic: "景点", food: "美食", shopping: "商圈", medical: "医疗", school: "学校", transit: "车站" };
+      var CAT_ART = {
+        scenic: "assets/cat-scenic.jpg",
+        food: "assets/cat-food.jpg",
+        shopping: "assets/cat-shopping.svg",
+        medical: "assets/cat-medical.svg",
+        school: "assets/cat-school.svg",
+        transit: "assets/cat-transit.svg"
+      };
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById("sharedToast");
+        if (!el) return;
+        el.textContent = String(msg || "");
+        el.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+      }
+
       function hasPrivacyConsent() {
         try {
-          const rec = JSON.parse(localStorage.getItem(CONSENT_KEY) || "null");
+          var rec = JSON.parse(localStorage.getItem(CONSENT_KEY) || "null");
           return Boolean(rec && rec.version === CONSENT_VERSION && rec.status === "granted");
         } catch (e) { return false; }
       }
       function loadSharedAmap() {
         if (typeof window.AMap !== "undefined") return Promise.resolve(window.AMap);
-        return new Promise((resolve, reject) => {
+        return new Promise(function (resolve, reject) {
           window._AMapSecurityConfig = { securityJsCode: AMAP_SECURITY_CODE };
-          const s = document.createElement("script");
+          var s = document.createElement("script");
           s.src = AMAP_SCRIPT_URL;
-          s.onload = () => (typeof window.AMap !== "undefined" ? resolve(window.AMap) : reject(new Error("地图脚本加载失败")));
-          s.onerror = () => reject(new Error("地图脚本加载失败"));
+          s.onload = function () { return (typeof window.AMap !== "undefined" ? resolve(window.AMap) : reject(new Error("地图脚本加载失败"))); };
+          s.onerror = function () { reject(new Error("地图脚本加载失败")); };
           document.head.appendChild(s);
         });
       }
       function canFallbackToDemo() {
         return Boolean(window.QYDemo) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
       }
-      const token = new URLSearchParams(location.search).get("t") || "";
-      const nameEl = document.querySelector("#mapName");
-      const descEl = document.querySelector("#mapDesc");
-      const listEl = document.querySelector("#spotList");
-      const mapBox = document.querySelector("#sharedMapContainer");
-      if (!/^[a-f0-9]{16,64}$/.test(token)) { nameEl.textContent = "分享链接无效"; return; }
-      function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
-      function navigationURL(spot) { return "https://uri.amap.com/navigation?to=" + spot.lng + "," + spot.lat + "," + encodeURIComponent(spot.name) + "&mode=car&src=qymap-share"; }
+      function escapeHTML(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function navigationURL(spot) {
+        return "https://uri.amap.com/navigation?to=" + spot.lng + "," + spot.lat + "," + encodeURIComponent(spot.name) + "&mode=car&src=qymap-share";
+      }
+      function copyText(text, okMsg) {
+        function fb() {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            document.execCommand("copy");
+            ta.parentNode.removeChild(ta);
+            showToast(okMsg || "已复制");
+          } catch (e) { showToast("复制失败，请手动复制"); }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast(okMsg || "已复制"); }, fb);
+        } else fb();
+      }
+
+      var token = new URLSearchParams(location.search).get("t") || "";
+      var nameEl = document.getElementById("mapName");
+      var descEl = document.getElementById("mapDesc");
+      var badgeEl = document.getElementById("sharedStatsBadge");
+      var listEl = document.getElementById("spotList");
+      var mapShell = document.getElementById("sharedMapShell");
+      var mapBox = document.getElementById("sharedMapContainer");
+      var routeToggle = document.getElementById("sharedRouteToggle");
+      var mapPill = document.getElementById("sharedMapPill");
+
+      var mapInst = null;
+      var markersByIdx = {};
+      var polyline = null;
+      var showLine = true;
+      var activeIdx = -1;
+      var loadedPayload = null;
+
+      if (!/^[a-f0-9]{16,64}$/.test(token)) {
+        nameEl.textContent = "分享链接无效";
+        badgeEl.textContent = "链接格式异常";
+        listEl.innerHTML = '<div class="shared-empty">该分享链接不完整或已失效，请联系好友重新分享。</div>';
+        mapShell.hidden = true;
+        return;
+      }
+
       async function loadPayload() {
-        let response, payload;
+        var response, payload;
         try {
           response = await fetch("/api/shared/" + token);
-          const ct = response.headers.get("Content-Type") || "";
+          var ct = response.headers.get("Content-Type") || "";
           if (response.status === 404 && !ct.includes("application/json") && canFallbackToDemo()) {
             response = await window.QYDemo.handle("/api/shared/" + token, { method: "GET" });
           }
           payload = await response.json();
-        } catch {
+        } catch (err) {
           if (!canFallbackToDemo()) throw new Error("分享服务暂不可用，请检查网络连接后重试");
           response = await window.QYDemo.handle("/api/shared/" + token, { method: "GET" });
           payload = await response.json();
@@ -90,43 +629,204 @@
         if (!response.ok) throw new Error((payload && payload.error) || "加载失败");
         return payload;
       }
-      function renderSharedMap(located) {
-        loadSharedAmap().then(() => {
+
+      function focusSpot(idx, spot) {
+        activeIdx = idx;
+        var cards = listEl.querySelectorAll(".s-spot-card");
+        for (var i = 0; i < cards.length; i++) {
+          cards[i].classList.toggle("is-active", Number(cards[i].getAttribute("data-idx")) === idx);
+        }
+        Object.keys(markersByIdx).forEach(function (k) {
+          var mk = markersByIdx[k];
+          var isOn = Number(k) === idx;
+          try {
+            mk.setContent('<div class="route-badge' + (isOn ? " is-active" : "") + '">' + (Number(k) + 1) + "</div>");
+            mk.setzIndex(isOn ? 140 : 100);
+          } catch (e) { }
+        });
+        if (mapInst && spot && Number.isFinite(spot.lat) && Number.isFinite(spot.lng)) {
+          try { mapInst.setZoomAndCenter(15, [spot.lng, spot.lat], true); } catch (e) { }
+        }
+      }
+
+      function renderSharedMap(spots) {
+        var located = [];
+        spots.forEach(function (sp, idx) {
+          if (Number.isFinite(Number(sp.lat)) && Number.isFinite(Number(sp.lng))) {
+            located.push({ idx: idx, spot: sp, lng: Number(sp.lng), lat: Number(sp.lat) });
+          }
+        });
+        if (!located.length) { mapShell.hidden = true; return; }
+        loadSharedAmap().then(function () {
           mapBox.innerHTML = "";
-          const map = new AMap.Map("sharedMapContainer", { zoom: 12, center: [located[0].lng, located[0].lat], viewMode: "2D", mapStyle: "amap://styles/normal", useNativeMap: true });
-          located.forEach((spot, index) => {
-            map.add(new AMap.Marker({
-              position: [spot.lng, spot.lat],
-              content: '<div class="route-badge">' + (index + 1) + '</div>',
-              offset: new AMap.Pixel(-13, -40),
-              title: spot.name
-            }));
+          mapInst = new AMap.Map("sharedMapContainer", {
+            zoom: 12,
+            center: [located[0].lng, located[0].lat],
+            viewMode: "2D",
+            mapStyle: document.documentElement.getAttribute("data-dark") === "1" ? "amap://styles/dark" : "amap://styles/normal",
+            useNativeMap: true
           });
-          map.setFitView(null, false, [40, 40, 40, 40]);
-        }).catch(() => {
-          mapBox.innerHTML = '<div style="height:100%;display:grid;place-items:center;padding:20px;text-align:center;color:#5f7b99;font-size:13px">地图加载失败，您仍可浏览下方完整地点清单</div>';
+          markersByIdx = {};
+          var path = [];
+          located.forEach(function (entry) {
+            path.push([entry.lng, entry.lat]);
+            var mk = new AMap.Marker({
+              position: [entry.lng, entry.lat],
+              content: '<div class="route-badge">' + (entry.idx + 1) + "</div>",
+              offset: new AMap.Pixel(-13, -13),
+              title: entry.spot.name
+            });
+            mk.on("click", function () {
+              focusSpot(entry.idx, entry.spot);
+              var targetCard = listEl.querySelector('.s-spot-card[data-idx="' + entry.idx + '"]');
+              if (targetCard && targetCard.scrollIntoView) {
+                targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
+            });
+            mapInst.add(mk);
+            markersByIdx[entry.idx] = mk;
+          });
+          if (path.length >= 2) {
+            polyline = new AMap.Polyline({
+              path: path,
+              strokeColor: "#1B5E55",
+              strokeWeight: 4,
+              strokeStyle: "dashed",
+              strokeDasharray: [8, 6],
+              lineJoin: "round",
+              lineCap: "round",
+              strokeOpacity: 0.88
+            });
+            mapInst.add(polyline);
+            routeToggle.hidden = false;
+            routeToggle.textContent = "顺路连线 · 开";
+          }
+          mapPill.hidden = false;
+          mapInst.setFitView(null, false, [44, 44, 44, 44]);
+        }).catch(function () {
+          mapBox.innerHTML = '<div class="shared-consent-box"><span>地图加载失败，您仍可浏览下方完整地点清单</span></div>';
         });
       }
-      loadPayload()
-        .then((payload) => {
-          nameEl.textContent = payload.map.name || "未命名地图";
-          descEl.textContent = payload.map.description || "";
-          const spots = payload.spots || [];
-          if (!spots.length) { listEl.innerHTML = '<p class="field-note">这张地图还没有点位。</p>'; return; }
-          listEl.innerHTML = spots.map((spot, index) => '<div class="shared-spot"><div class="shared-spot-info"><strong>' + (index + 1) + '. ' + escapeHTML(spot.name) + '</strong><span>' + escapeHTML(spot.address || "") + '</span></div><a class="text-button navigate-link" href="' + navigationURL(spot) + '" target="_blank" rel="noopener">导航 →</a></div>').join("");
-          const located = spots.filter((spot) => Number.isFinite(spot.lat) && Number.isFinite(spot.lng));
-          if (!located.length) { mapBox.hidden = true; return; }
-          if (hasPrivacyConsent()) {
-            renderSharedMap(located);
-          } else {
-            mapBox.innerHTML = '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#3d5775;font-size:13px"><span>加载在线地图将连接高德地图服务</span><button type="button" id="sharedConsentBtn" class="primary-button">同意并显示地图</button></div>';
-            document.getElementById("sharedConsentBtn").addEventListener("click", () => {
-              try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ version: CONSENT_VERSION, status: "granted", updatedAt: new Date().toISOString() })); } catch (e) { }
-              renderSharedMap(located);
-            });
-          }
-        })
-        .catch((error) => { nameEl.textContent = "加载失败"; descEl.textContent = error.message || "请稍后再试"; });
+
+      routeToggle.addEventListener("click", function () {
+        if (!polyline) return;
+        showLine = !showLine;
+        try { if (showLine) polyline.show(); else polyline.hide(); } catch (e) { }
+        routeToggle.textContent = showLine ? "顺路连线 · 开" : "顺路连线 · 关";
+      });
+
+      document.getElementById("sharedCopyBtn").addEventListener("click", function () {
+        if (!loadedPayload) return;
+        var spots = loadedPayload.spots || [];
+        var lines = ["【" + (loadedPayload.map.name || "清远私人地图") + "】"];
+        if (loadedPayload.map.description) lines.push(loadedPayload.map.description);
+        spots.forEach(function (sp, i) {
+          lines.push((i + 1) + ". " + sp.name + (sp.address ? " · " + sp.address : ""));
+        });
+        lines.push("查看地图：" + location.href);
+        copyText(lines.join("\n"), "已复制完整地点清单");
+      });
+
+      document.getElementById("sharedSaveBtn").addEventListener("click", function () {
+        if (!loadedPayload || !Array.isArray(loadedPayload.spots) || !loadedPayload.spots.length) {
+          showToast("暂无可收藏的点位");
+          return;
+        }
+        try {
+          var pocket = JSON.parse(localStorage.getItem("qy_pocket_v1") || "{}") || {};
+          if (!Array.isArray(pocket.savedSpots)) pocket.savedSpots = [];
+          var existing = {};
+          pocket.savedSpots.forEach(function (s) { existing[String(s.id)] = true; });
+          var added = 0;
+          loadedPayload.spots.forEach(function (sp) {
+            if (!existing[String(sp.id)]) {
+              pocket.savedSpots.unshift({
+                id: sp.id,
+                name: sp.name,
+                category: sp.category || "scenic",
+                address: sp.address || "",
+                lat: sp.lat,
+                lng: sp.lng,
+                savedAt: Date.now()
+              });
+              existing[String(sp.id)] = true;
+              added++;
+            }
+          });
+          localStorage.setItem("qy_pocket_v1", JSON.stringify(pocket));
+          showToast(added > 0 ? ("已收藏 " + added + " 处地点到本机口袋，正在打开清远地图") : "这些地点已在你的收藏口袋中");
+          setTimeout(function () { location.href = "/index.html?view=private"; }, 900);
+        } catch (e) {
+          location.href = "/index.html";
+        }
+      });
+
+      loadPayload().then(function (payload) {
+        loadedPayload = payload;
+        var mapTitle = (payload.map && payload.map.name) || "未命名地图";
+        nameEl.textContent = mapTitle;
+        document.title = mapTitle + " · 清远社区共享地图";
+        descEl.textContent = (payload.map && payload.map.description) || "";
+        var spots = Array.isArray(payload.spots) ? payload.spots : [];
+
+        // 统计分类摘要
+        var catNames = [];
+        spots.forEach(function (sp) {
+          var lb = CAT_LABEL[sp.category];
+          if (lb && catNames.indexOf(lb) === -1) catNames.push(lb);
+        });
+        badgeEl.textContent = "共 " + spots.length + " 站" + (catNames.length ? (" · " + catNames.slice(0, 3).join(" / ")) : "");
+
+        if (!spots.length) {
+          listEl.innerHTML = '<div class="shared-empty">这张分享地图还没有收录点位。</div>';
+          mapShell.hidden = true;
+          return;
+        }
+
+        listEl.innerHTML = spots.map(function (spot, index) {
+          var thumb = spot.image_url ? escapeHTML(spot.image_url) : (CAT_ART[spot.category] || CAT_ART.scenic);
+          var catLb = CAT_LABEL[spot.category] || "点位";
+          var hasRating = Number(spot.review_count || 0) > 0 && Number(spot.avg_rating || 0) > 0;
+          var tagStr = hasRating ? (catLb + " · " + Number(spot.avg_rating).toFixed(1) + "★") : catLb;
+          return '<article class="s-spot-card" data-idx="' + index + '">'
+            + '<div class="s-spot-thumb-wrap">'
+            + '<img loading="lazy" src="' + thumb + '" alt="' + escapeHTML(spot.name) + '">'
+            + '<span class="s-spot-num">' + (index + 1) + "</span>"
+            + "</div>"
+            + '<div class="s-spot-info">'
+            + '<div class="s-spot-top"><span class="s-spot-name">' + escapeHTML(spot.name) + '</span><span class="s-spot-cat">' + escapeHTML(tagStr) + "</span></div>"
+            + '<div class="s-spot-addr">' + escapeHTML(spot.address || spot.description || "清远市") + "</div>"
+            + "</div>"
+            + '<a class="s-spot-nav" href="' + navigationURL(spot) + '" target="_blank" rel="noopener">导航 ›</a>'
+            + "</article>";
+        }).join("");
+
+        listEl.addEventListener("click", function (e) {
+          if (e.target.closest("a")) return;
+          var card = e.target.closest(".s-spot-card");
+          if (!card) return;
+          var idx = Number(card.getAttribute("data-idx"));
+          if (Number.isFinite(idx) && spots[idx]) focusSpot(idx, spots[idx]);
+        });
+
+        var hasAnyCoord = spots.some(function (sp) { return Number.isFinite(Number(sp.lat)) && Number.isFinite(Number(sp.lng)); });
+        if (!hasAnyCoord) { mapShell.hidden = true; return; }
+        if (hasPrivacyConsent()) {
+          renderSharedMap(spots);
+        } else {
+          mapBox.innerHTML = '<div class="shared-consent-box"><span>加载在线地图将连接高德地图服务</span><button type="button" id="sharedConsentBtn" class="shared-consent-btn">同意并显示地图</button></div>';
+          document.getElementById("sharedConsentBtn").addEventListener("click", function () {
+            try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ version: CONSENT_VERSION, status: "granted", updatedAt: new Date().toISOString() })); } catch (e) { }
+            renderSharedMap(spots);
+          });
+        }
+      }).catch(function (error) {
+        nameEl.textContent = "加载失败";
+        badgeEl.textContent = "暂时无法访问";
+        descEl.textContent = (error && error.message) || "请检查网络连接后重试";
+        listEl.innerHTML = '<div class="shared-empty">暂时无法读取该分享清单，请稍后刷新重试。</div>';
+        mapShell.hidden = true;
+      });
     })();
   </script>
 </body>

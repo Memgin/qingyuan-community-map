@@ -3,9 +3,10 @@ package com.qingyuan.communitymap;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
@@ -34,8 +35,8 @@ public class AeroNavBar extends View {
     public static final int TAB_GUIDE = 3;
     public static final int TAB_PRIVATE = 4;
 
-    /** 控件总高（不含底部系统手势条）：精简轻盈，减少地图与内容遮挡 */
-    public static final int DESIGN_HEIGHT_DP = 88;
+    /** 控件总高（不含底部系统手势条）：顶部留出松青圆章抬升与羽化渐隐空间 */
+    public static final int DESIGN_HEIGHT_DP = 90;
 
     private static final int[] ICONS = {
             R.drawable.ic_nav_home,
@@ -46,37 +47,44 @@ public class AeroNavBar extends View {
     };
     private static final String[] LABELS = {"首页", "热门", "同行", "推荐", "私人地图"};
 
-    /** 浅色模式（暖石灰纸 + 北江松青） */
-    private static final int LIGHT_DOCK_BG = 0xF5FAF9F5;
-    private static final int LIGHT_DOCK_STROKE = 0x1A18201E;
-    private static final int LIGHT_PILL_BG = 0x161B5E55;
+    /** 浅色模式（纯白浮岛 + 暖纸镂空环 + 北江松青） */
+    private static final int LIGHT_DOCK_BG = 0xFAFFFFFF;
+    private static final int LIGHT_DOCK_STROKE = 0x1418201E;
+    private static final int LIGHT_DOCK_SHADOW = 0x1D14201D;
+    private static final int LIGHT_PILL_BG = 0x1C1B5E55;
     private static final int LIGHT_SELECTED = 0xFF1B5E55;
-    private static final int LIGHT_NORMAL = 0xFF606D69;
+    private static final int LIGHT_NORMAL = 0xFF74817D;
     private static final int LIGHT_LUMINA_BG = 0xFF1B5E55;
-    private static final int LIGHT_LUMINA_BG_IDLE = 0xFF276E64;
-    private static final int LIGHT_LUMINA_RING = 0xFFFAF9F5;
+    private static final int LIGHT_LUMINA_BG_IDLE = 0xFF1B5E55;
+    private static final int LIGHT_LUMINA_RING = 0xFFF6F5F0;
+    private static final int LIGHT_LUMINA_SHADOW = 0x521B5E55;
+    private static final int LIGHT_FADE_SOLID = 0xF0F6F5F0;
 
-    /** 深色模式（深山夜墨 + 柔玉青） */
-    private static final int DARK_DOCK_BG = 0xF217201F;
-    private static final int DARK_DOCK_STROKE = 0x22EEF2F0;
-    private static final int DARK_PILL_BG = 0x244FB3A4;
-    private static final int DARK_SELECTED = 0xFF5DC4B5;
-    private static final int DARK_NORMAL = 0xFF97A6A2;
-    private static final int DARK_LUMINA_BG = 0xFF3E9E90;
-    private static final int DARK_LUMINA_BG_IDLE = 0xFF2B6F66;
-    private static final int DARK_LUMINA_RING = 0xFF17201F;
+    /** 深色模式（深山夜墨浮岛 + 暗底镂空环 + 柔玉青） */
+    private static final int DARK_DOCK_BG = 0xF5182120;
+    private static final int DARK_DOCK_STROKE = 0x1CEEF2F0;
+    private static final int DARK_DOCK_SHADOW = 0x5A000000;
+    private static final int DARK_PILL_BG = 0x294FB3A4;
+    private static final int DARK_SELECTED = 0xFF6AD0C0;
+    private static final int DARK_NORMAL = 0xFF83918D;
+    private static final int DARK_LUMINA_BG = 0xFF2E7D71;
+    private static final int DARK_LUMINA_BG_IDLE = 0xFF2E7D71;
+    private static final int DARK_LUMINA_RING = 0xFF101615;
+    private static final int DARK_LUMINA_SHADOW = 0x66000000;
+    private static final int DARK_FADE_SOLID = 0xEB101615;
 
-    private static final float BAR_TOP_DP = 18f;
-    private static final float BAR_BOTTOM_GAP_DP = 8f;
+    private static final float BAR_BOTTOM_GAP_DP = 10f;
     private static final float BAR_SIDE_DP = 14f;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF barRect = new RectF();
-    private final RectF shadowRect = new RectF();
     private final RectF pillRect = new RectF();
-    private final Path barPath = new Path();
     private final Drawable[] icons = new Drawable[COUNT];
+    private float lastFadeHeight = -1f;
+    private boolean lastFadeDark = false;
 
     private boolean privateVisible = false;
     private int selected = TAB_HOME;
@@ -203,11 +211,13 @@ public class AeroNavBar extends View {
         float h = getHeight();
         if (w <= 0 || h <= 0) return;
         float side = dp(BAR_SIDE_DP);
-        barRect.set(side, dp(BAR_TOP_DP), w - side, h - bottomInset - dp(BAR_BOTTOM_GAP_DP));
+        float barBottom = h - bottomInset - dp(BAR_BOTTOM_GAP_DP);
+        float barH = dp(60f);
+        barRect.set(side, barBottom - barH, w - side, barBottom);
     }
 
     private float centerX(int index) {
-        float pad = dp(8);
+        float pad = dp(6);
         float countF = Math.max(4f, Math.min(5f, animCount));
         float itemW = (barRect.width() - pad * 2f) / countF;
         return barRect.left + pad + itemW * (index + 0.5f);
@@ -250,7 +260,22 @@ public class AeroNavBar extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        lastFadeHeight = -1f;
         layoutGeom();
+    }
+
+    private void ensureFadeShader(float h) {
+        if (lastFadeHeight == h && lastFadeDark == glassDark && fadePaint.getShader() != null) return;
+        lastFadeHeight = h;
+        lastFadeDark = glassDark;
+        int solid = glassDark ? DARK_FADE_SOLID : LIGHT_FADE_SOLID;
+        int clear = solid & 0x00FFFFFF;
+        fadePaint.setShader(new LinearGradient(
+                0f, 0f, 0f, h,
+                new int[]{clear, (solid & 0x00FFFFFF) | 0x99000000, solid},
+                new float[]{0f, 0.52f, 1f},
+                Shader.TileMode.CLAMP
+        ));
     }
 
     @Override
@@ -261,52 +286,47 @@ public class AeroNavBar extends View {
         layoutGeom();
         if (barRect.width() <= 0 || barRect.height() <= 0) return;
 
-        final float barRadius = Math.min(barRect.height() * 0.5f, dp(28f));
+        /* 0. 底部柔和羽化衬底（让上方滚动列表自然融入浮岛后方） */
+        ensureFadeShader(h);
+        canvas.drawRect(0f, 0f, w, h, fadePaint);
 
-        /* 1. 克制双层硬件环境投影（无软件离屏拷贝） */
-        paint.setStyle(Paint.Style.FILL);
-        shadowRect.set(barRect.left - dp(1f), barRect.top + dp(5f), barRect.right + dp(1f), barRect.bottom + dp(7f));
-        paint.setColor(glassDark ? 0x36000000 : 0x0E18201E);
-        canvas.drawRoundRect(shadowRect, barRadius, barRadius, paint);
+        final float barRadius = barRect.height() * 0.5f;
 
-        shadowRect.set(barRect.left, barRect.top + dp(2f), barRect.right, barRect.bottom + dp(3f));
-        paint.setColor(glassDark ? 0x26000000 : 0x0F18201E);
-        canvas.drawRoundRect(shadowRect, barRadius, barRadius, paint);
+        /* 1. 柔和高斯环境投影 + 纯白/夜墨全胶囊悬浮 Dock */
+        shadowPaint.setStyle(Paint.Style.FILL);
+        shadowPaint.setColor(glassDark ? DARK_DOCK_BG : LIGHT_DOCK_BG);
+        shadowPaint.setShadowLayer(dp(14f), 0f, dp(5f), glassDark ? DARK_DOCK_SHADOW : LIGHT_DOCK_SHADOW);
+        canvas.drawRoundRect(barRect, barRadius, barRadius, shadowPaint);
 
-        /* 2. 建筑感悬浮 Dock 底板 */
-        barPath.reset();
-        barPath.addRoundRect(barRect, barRadius, barRadius, Path.Direction.CW);
-        paint.setColor(glassDark ? DARK_DOCK_BG : LIGHT_DOCK_BG);
-        canvas.drawPath(barPath, paint);
-
-        /* 3. 1dp 细线边界 */
+        /* 2. 1dp 克制细线边界 */
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(dp(1f));
         paint.setColor(glassDark ? DARK_DOCK_STROKE : LIGHT_DOCK_STROKE);
-        canvas.drawPath(barPath, paint);
+        canvas.drawRoundRect(barRect, barRadius, barRadius, paint);
         paint.setStyle(Paint.Style.FILL);
 
         final float countF = Math.max(4f, Math.min(5f, animCount));
-        final float pad = dp(8);
+        final float pad = dp(6);
         final float itemW = (barRect.width() - pad * 2f) / countF;
-        final float iconSize = dp(21f);
-        final float iconCy = barRect.top + barRect.height() * 0.38f;
+        final float iconSize = dp(20f);
+        final float iconCy = barRect.top + barRect.height() * 0.37f;
         final float labelBase = barRect.bottom - dp(9.5f);
         final float lumSel = clamp01(luminaSel);
 
-        /* 4. 选中项松青柔光药丸（普通 Tab） */
+        /* 3. 选中项全圆角松青淡底胶囊（精确 48dp 高全圆角椭圆） */
         if (selected != TAB_LUMINA) {
             float targetCx = centerX(selected);
             float cx = Float.isNaN(pillFrom) ? targetCx
                     : pillFrom + (targetCx - pillFrom) * clamp01(pillT);
-            float halfW = Math.min(itemW * 0.45f, dp(40f));
-            pillRect.set(cx - halfW, barRect.top + dp(5f), cx + halfW, barRect.bottom - dp(5f));
-            float pr = dp(20f);
+            float halfW = itemW * 0.485f;
+            float insetV = dp(6f);
+            pillRect.set(cx - halfW, barRect.top + insetV, cx + halfW, barRect.bottom - insetV);
+            float pr = pillRect.height() * 0.5f;
             paint.setColor(glassDark ? DARK_PILL_BG : LIGHT_PILL_BG);
             canvas.drawRoundRect(pillRect, pr, pr, paint);
         }
 
-        /* 5. 普通 Tab 图标与标签 */
+        /* 4. 普通 Tab 图标与标签 */
         for (int i = 0; i < COUNT; i++) {
             if (i == TAB_LUMINA) continue;
             float tabAlpha = 1f;
@@ -327,46 +347,38 @@ public class AeroNavBar extends View {
             drawLabel(canvas, LABELS[i], cx, labelBase, itemW, color, sel, alpha);
         }
 
-        /* 6. 中心「同行」松青圆章（克制微抬升，无霓虹辉光） */
+        /* 5. 中心「同行」松青圆章（44dp 直径 + 暖纸镂空描边环 + 柔光松青阴影） */
         drawLuminaAnchor(canvas, itemW, labelBase, lumSel);
     }
 
     private void drawLuminaAnchor(Canvas canvas, float itemW, float labelBase, float t) {
         final float cx = centerX(TAB_LUMINA);
-        final float baseCy = barRect.top + dp(14f);
-        final float cy = baseCy - dp(2.5f) * t;
-        final float radius = dp(19.5f) + dp(1.2f) * t;
+        final float radius = dp(22f) + dp(1.0f) * t;
+        final float baseCy = barRect.top + dp(10f);
+        final float cy = baseCy - dp(2f) * t;
 
-        /* 轻柔投影 */
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(glassDark ? 0x38000000 : 0x1E1B5E55);
-        canvas.drawCircle(cx, cy + dp(3f), radius, paint);
-
-        /* 与 Dock 衔接的纯净描边环 */
-        paint.setColor(glassDark ? DARK_LUMINA_RING : LIGHT_LUMINA_RING);
-        canvas.drawCircle(cx, cy, radius + dp(2.2f), paint);
-
-        /* 松青主体圆章 */
         boolean sel = selected == TAB_LUMINA;
         boolean pressed = pressedIndex == TAB_LUMINA;
+        float drawR = pressed ? radius * 0.94f : radius;
+
+        /* 与暖纸背景一致的 2.5dp 镂空外环 + 柔和松青投影 */
+        shadowPaint.setStyle(Paint.Style.FILL);
+        shadowPaint.setColor(glassDark ? DARK_LUMINA_RING : LIGHT_LUMINA_RING);
+        shadowPaint.setShadowLayer(dp(10f), 0f, dp(4f), glassDark ? DARK_LUMINA_SHADOW : LIGHT_LUMINA_SHADOW);
+        canvas.drawCircle(cx, cy, drawR + dp(2.5f), shadowPaint);
+
+        /* 松青实心主体圆章 */
+        paint.setStyle(Paint.Style.FILL);
         int bg = glassDark
                 ? (sel ? DARK_LUMINA_BG : DARK_LUMINA_BG_IDLE)
                 : (sel ? LIGHT_LUMINA_BG : LIGHT_LUMINA_BG_IDLE);
         paint.setColor(bg);
-        canvas.drawCircle(cx, cy, pressed ? radius * 0.94f : radius, paint);
+        canvas.drawCircle(cx, cy, drawR, paint);
 
-        /* 细微暖陶指示点（仅选中时浮现于右上角，品牌记忆点） */
-        if (t > 0.15f) {
-            paint.setColor(0xFFC65D3B);
-            paint.setAlpha(Math.round(255 * t));
-            canvas.drawCircle(cx + radius * 0.62f, cy - radius * 0.62f, dp(3.2f), paint);
-            paint.setAlpha(255);
-        }
+        /* 单颗平衡四角星图标 */
+        drawIcon(canvas, icons[TAB_LUMINA], cx, cy, dp(20.5f) + dp(0.8f) * t, 0xFFFAF9F5, 255);
 
-        /* 图标 */
-        drawIcon(canvas, icons[TAB_LUMINA], cx, cy, dp(19.5f) + dp(1f) * t, 0xFFFAF9F5, 255);
-
-        /* 下方标签 */
+        /* 下方「同行」标签，与其余 4 项基线齐平 */
         int labelColor = (sel || pressed) ? glassSelInk : glassNormInk;
         drawLabel(canvas, LABELS[TAB_LUMINA], cx, labelBase, itemW, labelColor, sel, 255);
     }
@@ -404,14 +416,14 @@ public class AeroNavBar extends View {
         layoutGeom();
         if (barRect.width() <= 0) return -1;
         float orbCx = centerX(TAB_LUMINA);
-        float orbCy = barRect.top + dp(11f);
-        float orbR = dp(24f) + dp(6f);
+        float orbCy = barRect.top + dp(10f);
+        float orbR = dp(24.5f) + dp(6f);
         float dx = x - orbCx, dy = y - orbCy;
         if (dx * dx + dy * dy <= orbR * orbR) return TAB_LUMINA;
 
         if (y < barRect.top || y > barRect.bottom) return -1;
         if (x < barRect.left || x > barRect.right) return -1;
-        float pad = dp(8);
+        float pad = dp(6);
         float countF = Math.max(4f, Math.min(5f, animCount));
         float itemW = (barRect.width() - pad * 2f) / countF;
         int i = (int) Math.floor((x - barRect.left - pad) / itemW);

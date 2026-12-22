@@ -1,11 +1,11 @@
 # 清远社区共享地图 · Qingyuan Community Map
 
-> 面向清远本地生活的**社区共建地图**：居民提交身边的好去处，系统自动核验地址；其他人可以在地图上发现、收藏、点评；一句话让 AI 向导 **Lumina** 生成贴合真实道路的游览路线；支持私人地图协作与只读分享——**网页端、管理后台、HarmonyOS 客户端三端同源**。
+> 面向清远本地生活的**社区共建地图**：居民提交身边的好去处，系统自动核验地址；其他人可以在地图上发现、收藏、点评；一句话让 AI 向导 **Lumina** 生成贴合真实道路的游览路线；支持私人地图协作与只读分享——**网页端、管理后台、HarmonyOS 客户端、Android 客户端多端同源**。
 
 [![在线地址](https://img.shields.io/badge/在线地址-qymap.pages.dev-2F6D5A?style=flat-square)](https://qymap.pages.dev)
-[![平台](https://img.shields.io/badge/平台-Web%20·%20HarmonyOS-6E8CA0?style=flat-square)]()
+[![平台](https://img.shields.io/badge/平台-Web%20·%20HarmonyOS%20·%20Android-6E8CA0?style=flat-square)]()
 [![后端](https://img.shields.io/badge/后端-Cloudflare%20Pages%20%2B%20D1%20%2B%20R2-F38020?style=flat-square)]()
-[![AI](https://img.shields.io/badge/AI-智谱%20glm--4.7--flash-7D8BB5?style=flat-square)]()
+[![AI](https://img.shields.io/badge/AI-DeepSeek%20deepseek--flash-7D8BB5?style=flat-square)]()
 [![License](https://img.shields.io/badge/License-MIT-3E7A4E?style=flat-square)](LICENSE)
 
 ## 界面预览
@@ -16,6 +16,7 @@
 
 - [功能特性](#功能特性)
 - [技术架构](#技术架构)
+- [多端客户端](#多端客户端)
 - [本地运行与部署](#本地运行与部署)
 - [API 接口](#api-接口)
 - [项目结构](#项目结构)
@@ -97,7 +98,7 @@
 - **结果缓存**：相同需求 + 相近视野（约 1km 精度）24 小时内直接复用缓存结果，不调模型、不计限流额度——热门问题零配额消耗
 - **推荐结果暂存**：推荐内容存入本地，**强制刷新后自动恢复**（文字 + 高亮 + 路线），主动清除才丢弃
 - **路线编辑器**：「编辑路线」→ 左列编辑面板（↑↓ 调序 / 移除 / 添加点位）实时同步向导区与主地图路线，打开时与向导区同序，保存后暂存持久化
-- 接入智谱 `glm-4.7-flash`，主模型限流时自动降级到备用模型，25 秒超时保护
+- 接入 DeepSeek `deepseek-flash`（OpenAI 兼容格式），25 秒超时保护（2026-12 由智谱 glm-4.7-flash 迁移，单模型直调）
 
 ### 管理后台
 标签页布局，六个板块，密钥在会话内自动记忆：
@@ -144,7 +145,7 @@
               │ D1（SQLite） 点位 / 用户    │
               │ R2           图片存储       │
               │ 高德 REST    地址核验       │
-              │ 智谱 API     AI 推荐        │
+              │ DeepSeek API AI 推荐        │
               │ 华为 Push Kit 消息推送     │
               └────────────────────────────┘
 ```
@@ -157,8 +158,20 @@
 | 数据库 | Cloudflare D1（SQLite） |
 | 图片 | Cloudflare R2 |
 | 地址核验 | 高德 Web 服务 REST（逆地理编码 + 关键词检索） |
-| AI | 智谱 `glm-4.7-flash`（OpenAI 兼容格式） |
+| AI | DeepSeek `deepseek-flash`（OpenAI 兼容格式，2026-12 起替换智谱） |
 | 部署 | Wrangler CLI |
+
+---
+
+## 多端客户端
+
+| 端 | 目录 | 技术栈 | 说明文档 |
+| --- | --- | --- | --- |
+| 网页端 + 管理后台 | 本仓库根目录 | 原生 HTML / CSS / JS + 高德 JS API | 本文档 |
+| HarmonyOS | [`qymap-harmony/`](qymap-harmony/) | ArkTS / ArkUI（Stage 模型） | [qymap-harmony/README.md](qymap-harmony/README.md) |
+| Android | [`qymap-Android/`](qymap-Android/) | Kotlin / Java + WebView 同源（Gradle Kotlin DSL） | [qymap-Android/README.md](qymap-Android/README.md) |
+
+三个客户端共用同一个 Cloudflare Pages Functions 后端、同一个 D1 数据库与 R2 图片桶，接口行为与数据完全一致；各自的构建、签名、功能清单见对应分 README。
 
 ---
 
@@ -177,7 +190,7 @@ npx wrangler pages secret put ADMIN_TOKEN    # 管理后台口令
 npx wrangler pages secret put AMAP_WEB_KEY   # 高德「Web服务」类型 Key（非 Web端/JS）
 npx wrangler pages secret put AI_API_URL     # AI 接口地址（可选）
 npx wrangler pages secret put AI_API_KEY     # AI 接口密钥（可选）
-npx wrangler pages secret put AI_MODEL       # 模型名（可选，默认 glm-4.7-flash）
+npx wrangler pages secret put AI_MODEL       # 模型名（可选，默认 deepseek-flash）
 npx wrangler pages secret put PUSH_APP_ID        # 华为推送 App ID（可选，不配则推送静默关闭）
 npx wrangler pages secret put PUSH_CLIENT_ID     # 华为推送 Client ID
 npx wrangler pages secret put PUSH_CLIENT_SECRET # 华为推送 Client Secret
@@ -289,10 +302,11 @@ npx wrangler pages deploy . --project-name qymap --branch main
 │   ├── api/[[path]].js 路由入口
 │   └── _lib/api.js     全部接口实现
 ├── qymap-harmony/      HarmonyOS 客户端工程（ArkTS：页面 / 服务 / 视图 / 工具）
+├── qymap-Android/      Android 客户端工程（Kotlin/Java + 内置 Web 前端，见其 README）
 ├── worker/             独立 Worker 工程本体（src + wrangler.toml + schema.sql）
 ├── migrations/         全部数据库迁移脚本（26 个，按时间顺序执行）
 ├── docs/               项目文档（规划 / 评估 / 功能清单 / 重构计划 / 路演脚本）
-├── tools/              本地开发工具（serve_local.py 静态预览、local_backend_server.mjs 完整后端模拟、启动本地服务.bat）
+├── scripts/            本地脚本（静态资源合规审计等）
 ├── wrangler.toml       Cloudflare Pages 配置
 └── README.md
 ```
@@ -325,5 +339,4 @@ npx wrangler pages deploy . --project-name qymap --branch main
 - AI 推荐结构化返回点位 id（替代当前的名称字符串匹配，消除漏匹配）
 - 推荐路线数据库持久化：暂存升级为「我的路线」（跨端同步，与私人地图协作 / 分享体系打通）
 - 路线顺序优化：用路径规划返回的真实路网距离替代当前贪心排序（贴合道路已上线）
-- HarmonyOS 客户端：找回密码申请入口、登录后 `mustChangePassword` 检测与强制改密页（与网页端对齐）
 - 推送通知的鸿蒙端点击跳转深链

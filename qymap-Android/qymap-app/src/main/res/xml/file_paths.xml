@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 仅开放应用私有缓存下的分享卡片子目录，最小权限供系统分享读取临时 PNG/JPEG -->
+    <cache-path
+        name="shared_cards"
+        path="shared_cards/" />
+</paths>

@@ -378,4 +378,38 @@ class WebSecurityPolicyTest {
         assertFalse(WebSecurityPolicy.isAllowedLuminaApiRequest(null, "GET"))
         assertFalse(WebSecurityPolicy.isAllowedLuminaApiRequest("/api/lumina/rooms/$rid", null))
     }
+
+    @Test
+    fun `shareImage and saveImage allowlist and dataUrl sanitization`() {
+        assertEquals("shareImage", WebSecurityPolicy.sanitizeBridgeOpForWebView(false, "shareImage"))
+        assertEquals("saveImage", WebSecurityPolicy.sanitizeBridgeOpForWebView(false, "saveImage"))
+        assertEquals("shareImage", WebSecurityPolicy.sanitizeBridgeOpForWebView(true, "shareImage"))
+        assertEquals("saveImage", WebSecurityPolicy.sanitizeBridgeOpForWebView(true, "saveImage"))
+
+        val largeImgPayload = "a".repeat(WebSecurityPolicy.MAX_BRIDGE_PAYLOAD_LENGTH + 1024)
+        assertFalse(WebSecurityPolicy.isValidBridgePayloadSizeForOp(largeImgPayload, "shareText"))
+        assertTrue(WebSecurityPolicy.isValidBridgePayloadSizeForOp(largeImgPayload, "shareImage"))
+        assertTrue(WebSecurityPolicy.isValidBridgePayloadSizeForOp(largeImgPayload, "saveImage"))
+        assertFalse(
+            WebSecurityPolicy.isValidBridgePayloadSizeForOp(
+                "a".repeat(WebSecurityPolicy.MAX_SHARE_IMAGE_PAYLOAD_LENGTH + 1),
+                "shareImage"
+            )
+        )
+
+        val validPng = "data:image/png;base64," + "A".repeat(64)
+        val parsedPng = WebSecurityPolicy.sanitizeShareImageDataUrl(validPng)
+        assertNotNull(parsedPng)
+        assertEquals("image/png", parsedPng?.first)
+
+        val validJpg = "data:image/jpeg;base64," + "B".repeat(64)
+        val parsedJpg = WebSecurityPolicy.sanitizeShareImageDataUrl(validJpg)
+        assertNotNull(parsedJpg)
+        assertEquals("image/jpeg", parsedJpg?.first)
+
+        assertNull(WebSecurityPolicy.sanitizeShareImageDataUrl("data:image/svg+xml;base64,PHN2Zz4="))
+        assertNull(WebSecurityPolicy.sanitizeShareImageDataUrl("javascript:alert(1)"))
+        assertNull(WebSecurityPolicy.sanitizeShareImageDataUrl("data:image/png;base64,short"))
+        assertNull(WebSecurityPolicy.sanitizeShareImageDataUrl(null))
+    }
 }

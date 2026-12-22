@@ -61,8 +61,13 @@
       if (typeof window.QYGuideMapRefresh === "function") window.QYGuideMapRefresh();
     } catch (e) { }
   }
-  /* Lumina 3D 形象只在「Lumina 推荐」视图可见时才自动旋转，其余视图暂停以省电、提速切换 */
+  /* Lumina 3D 形象只在「Lumina 推荐」视图可见时才运行渲染与动画，其余视图暂停以省电、提速切换 */
   function setGuideSpin(on) {
+    try {
+      if (window.QYLuminaStreet && typeof window.QYLuminaStreet.setActive === "function") {
+        window.QYLuminaStreet.setActive(!!on);
+      }
+    } catch (e) { }
     var m = byId("ipModel");
     if (!m) return;
     try {
@@ -112,6 +117,9 @@
         var mClose = openModals[mi].querySelector(".close-button");
         if (mClose) mClose.click(); else openModals[mi].hidden = true;
       }
+      if (next !== "private" && window.QYPrivateUI && typeof window.QYPrivateUI.closeAll === "function") {
+        window.QYPrivateUI.closeAll();
+      }
     } catch (e) { }
     view = next;
     body.setAttribute("data-qy-view", next);
@@ -135,6 +143,9 @@
         }
       } catch (e) { }
       resizeGuide();
+    }
+    if (next === "home") {
+      try { if (window.QYViews && typeof window.QYViews.renderHomeFeed === "function") window.QYViews.renderHomeFeed(false); } catch (e) { }
     }
     if (next === "private") fetchPrivateIfNeeded();
     if (next === "recent" || next === "all") {
@@ -168,6 +179,17 @@
     }
   }
   function shareApp() {
+    if (window.QYShareSheet && typeof window.QYShareSheet.open === "function") {
+      try {
+        window.QYShareSheet.open({
+          mode: "map",
+          title: SHARE_TITLE,
+          url: SHARE_URL,
+          text: SHARE_TEXT
+        });
+        return;
+      } catch (e) { }
+    }
     var handled = false;
     try {
       if (window.Android && typeof window.Android.shareText === "function") {
@@ -254,6 +276,8 @@
       return true;
     }
     var pzOpen = false;
+    try { if (window.QYShareSheet && typeof window.QYShareSheet.isOpen === "function" && window.QYShareSheet.isOpen()) { window.QYShareSheet.close(); return true; } } catch (e) { }
+    try { if (window.QYPrivateUI && typeof window.QYPrivateUI.handleBack === "function" && window.QYPrivateUI.handleBack()) return true; } catch (e) { }
     try { if (window.QYTheme && typeof window.QYTheme.isOpen === "function") pzOpen = window.QYTheme.isOpen(); } catch (e) { }
     if (pzOpen) {
       try { window.QYTheme.close(); } catch (e) { var pz = byId("qyPzMask"); if (pz) pz.hidden = true; }
@@ -367,6 +391,35 @@
         var eb = byId("emergencyButton");
         if (eb) eb.click();
       });
+    }
+    var homeSearch = byId("qyHomeSearchBtn");
+    if (homeSearch) {
+      homeSearch.addEventListener("click", function () {
+        applyView("hot");
+        setTimeout(function () {
+          var inp = byId("searchInput");
+          if (inp) {
+            try { inp.focus(); } catch (e) { }
+          }
+        }, 120);
+      });
+    }
+    var homeFeaturedMore = byId("qyHomeFeaturedMore");
+    if (homeFeaturedMore) {
+      homeFeaturedMore.addEventListener("click", function () {
+        var cat = "all";
+        try { if (window.QYViews && typeof window.QYViews.getHomeCategory === "function") cat = window.QYViews.getHomeCategory() || "all"; } catch (e) { }
+        if (cat && cat !== "all") {
+          applyView("all");
+          try { if (window.QYViews && typeof window.QYViews.show === "function") window.QYViews.show("all", cat); } catch (e) { }
+        } else {
+          applyView("hot");
+        }
+      });
+    }
+    var homeRecentMore = byId("qyHomeRecentMore");
+    if (homeRecentMore) {
+      homeRecentMore.addEventListener("click", function () { applyView("recent"); });
     }
     var back = byId("qyMapBack");
     if (back) {

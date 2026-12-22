@@ -69,7 +69,28 @@
   function toast(msg) {
     try { if (typeof showToast === "function") { showToast(msg); return; } } catch (e) { }
   }
+  var HOME_CAT_PLACEHOLDERS = {
+    scenic: "assets/cat-scenic.jpg",
+    food: "assets/cat-food.jpg",
+    shopping: "assets/cat-shopping.svg",
+    medical: "assets/cat-medical.svg",
+    school: "assets/cat-school.svg",
+    transit: "assets/cat-transit.svg"
+  };
+  var homeCategory = "all";
+  var homeBound = false;
+
   function openDetail(id) {
+    try {
+      if (typeof state !== "undefined" && state && Array.isArray(state.mapSpots)) {
+        var exists = state.mapSpots.some(function (s) { return String(s.id) === String(id); })
+          || (Array.isArray(state.spots) && state.spots.some(function (s) { return String(s.id) === String(id); }));
+        if (!exists) {
+          var found = allSpots.find(function (s) { return String(s.id) === String(id); });
+          if (found) state.mapSpots.push(found);
+        }
+      }
+    } catch (e) { }
     try { if (typeof openSpotDetail === "function") { openSpotDetail(id); return; } } catch (e) { }
     toast("暂时无法打开该地点");
   }
@@ -263,10 +284,153 @@
     }
   }
 
-  function show(mode) {
+  /* ---------------- 首页真实地点渲染（精选横滑 + 社区最新收录） ---------------- */
+  function homeThumbOf(spot) {
+    if (spot && spot.image_url) return esc(spot.image_url);
+    return HOME_CAT_PLACEHOLDERS[spot && spot.category] || HOME_CAT_PLACEHOLDERS.scenic;
+  }
+
+  function homeFeaturedSpots() {
+    var list = homeCategory === "all"
+      ? allSpots.slice()
+      : allSpots.filter(function (s) { return s.category === homeCategory; });
+    list.sort(function (a, b) {
+      var ha = Number(a.hot_score || 0), hb = Number(b.hot_score || 0);
+      if (hb !== ha) return hb - ha;
+      var ra = Number(a.avg_rating || 0), rb = Number(b.avg_rating || 0);
+      if (rb !== ra) return rb - ra;
+      var ca = Number(a.review_count || 0), cb = Number(b.review_count || 0);
+      if (cb !== ca) return cb - ca;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+    return list.slice(0, 8);
+  }
+
+  function homeRecentSpots() {
+    return spotsFor("recent").slice(0, 6);
+  }
+
+  function renderHomeFeatured() {
+    var rail = document.getElementById("qyHomeFeaturedRail");
+    var titleEl = document.getElementById("qyHomeFeaturedTitle");
+    if (!rail) return;
+    if (titleEl) {
+      titleEl.textContent = homeCategory === "all" ? "清远精选去处" : ("清远精选 · " + catOf(homeCategory).label);
+    }
+    var items = homeFeaturedSpots();
+    if (!items.length) {
+      rail.innerHTML = '<div class="qy-home-empty">该分类下暂未收录地点，试试其他分类吧</div>';
+      return;
+    }
+    rail.innerHTML = items.map(function (spot) {
+      var cat = catOf(spot.category);
+      var hasRating = Number(spot.review_count || 0) > 0 && Number(spot.avg_rating || 0) > 0;
+      var badge = hasRating
+        ? (Number(spot.avg_rating).toFixed(1) + " ★")
+        : (Number(spot.hot_score || 0) > 0 ? ("热度 " + spot.hot_score) : "新收录");
+      var addr = spot.address || spot.description || "清远社区精选点位";
+      return '<button class="qy-home-card" type="button" data-home-spot-id="' + esc(spot.id) + '">'
+        + '<div class="qy-home-card-media">'
+        + '<img loading="lazy" src="' + homeThumbOf(spot) + '" alt="' + esc(spot.name) + '">'
+        + '<span class="qy-home-card-tag">' + esc(cat.label) + "</span>"
+        + '<span class="qy-home-card-score">' + esc(badge) + "</span>"
+        + "</div>"
+        + '<div class="qy-home-card-body">'
+        + '<div class="qy-home-card-name">' + esc(spot.name) + "</div>"
+        + '<div class="qy-home-card-addr">' + esc(addr) + "</div>"
+        + "</div></button>";
+    }).join("");
+  }
+
+  function renderHomeRecent() {
+    var listEl = document.getElementById("qyHomeRecentList");
+    if (!listEl) return;
+    var items = homeRecentSpots();
+    if (!items.length) {
+      listEl.innerHTML = '<div class="qy-home-empty">暂无最新收录地点，点击上方「添加地点」来分享吧</div>';
+      return;
+    }
+    var chev = '<svg class="qy-home-recent-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    listEl.innerHTML = items.map(function (spot) {
+      var cat = catOf(spot.category);
+      var dateStr = String(spot.created_at || "").slice(5, 10);
+      var metaText = esc(cat.label) + (dateStr ? (" · " + esc(dateStr)) : " · 新收录");
+      var subText = spot.description || spot.address || "点击查看地点详情与社区点评";
+      return '<button class="qy-home-recent-row" type="button" data-home-spot-id="' + esc(spot.id) + '">'
+        + '<div class="qy-home-recent-thumb"><img loading="lazy" src="' + homeThumbOf(spot) + '" alt="' + esc(spot.name) + '"></div>'
+        + '<div class="qy-home-recent-body">'
+        + '<div class="qy-home-recent-top">'
+        + '<span class="qy-home-recent-name">' + esc(spot.name) + "</span>"
+        + '<span class="qy-home-recent-meta">' + metaText + "</span>"
+        + "</div>"
+        + '<div class="qy-home-recent-sub">' + esc(subText) + "</div>"
+        + "</div>"
+        + chev
+        + "</button>";
+    }).join("");
+  }
+
+  function syncHomeCatPills() {
+    var catsEl = document.getElementById("qyHomeCats");
+    if (!catsEl) return;
+    var buttons = catsEl.querySelectorAll("[data-home-cat]");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute("data-home-cat") === homeCategory;
+      buttons[i].classList.toggle("is-active", on);
+      buttons[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function bindHome() {
+    if (homeBound) return;
+    homeBound = true;
+    var catsEl = document.getElementById("qyHomeCats");
+    if (catsEl) {
+      catsEl.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-home-cat]");
+        if (!btn) return;
+        homeCategory = btn.getAttribute("data-home-cat") || "all";
+        syncHomeCatPills();
+        if (allSpots.length) renderHomeFeatured();
+        else renderHomeFeed(false);
+      });
+    }
+    function onSpotClick(e) {
+      var el = e.target.closest("[data-home-spot-id]");
+      if (!el) return;
+      openDetail(el.getAttribute("data-home-spot-id"));
+    }
+    var rail = document.getElementById("qyHomeFeaturedRail");
+    if (rail) rail.addEventListener("click", onSpotClick);
+    var recent = document.getElementById("qyHomeRecentList");
+    if (recent) recent.addEventListener("click", onSpotClick);
+  }
+
+  function renderHomeFeed(force) {
+    bindHome();
+    syncHomeCatPills();
+    if (allSpots.length && !force) {
+      renderHomeFeatured();
+      renderHomeRecent();
+    }
+    loadAll(force).then(function () {
+      renderHomeFeatured();
+      renderHomeRecent();
+    }, function () {
+      if (!allSpots.length) {
+        var rail = document.getElementById("qyHomeFeaturedRail");
+        var recent = document.getElementById("qyHomeRecentList");
+        if (rail) rail.innerHTML = '<div class="qy-home-empty">地点加载失败，请稍后重试</div>';
+        if (recent) recent.innerHTML = '<div class="qy-home-empty">暂无最新收录数据</div>';
+      }
+    });
+  }
+
+  function show(mode, presetFilter) {
     bind();
     mode = mode === "recent" ? "recent" : "all";
-    if (mode !== currentMode) currentFilter = "all";
+    if (typeof presetFilter === "string" && presetFilter) currentFilter = presetFilter;
+    else if (mode !== currentMode) currentFilter = "all";
     currentMode = mode;
     errorText = allSpots.length ? "" : errorText;
     paint();
@@ -275,7 +439,18 @@
 
   window.QYViews = {
     show: show,
-    refresh: function () { if (currentMode) loadAndPaint(true); },
+    refresh: function () {
+      if (currentMode) loadAndPaint(true);
+      renderHomeFeed(true);
+    },
+    renderHomeFeed: renderHomeFeed,
+    getHomeCategory: function () { return homeCategory; },
     current: function () { return currentMode; }
   };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { renderHomeFeed(false); });
+  } else {
+    renderHomeFeed(false);
+  }
 })();

@@ -25,11 +25,21 @@ object WebSecurityPolicy {
     const val MAX_BRIDGE_PAYLOAD_LENGTH = 262144
 
     /**
+     * 分享/保存卡片图片（shareImage / saveImage）专用载荷上限（1.5MB Base64 封装，约 1MB 图像），
+     * 其余常规桥操作仍严格受 MAX_BRIDGE_PAYLOAD_LENGTH（256KB）限制。
+     */
+    const val MAX_SHARE_IMAGE_PAYLOAD_LENGTH = 1572864
+
+    private val IMAGE_SHARE_OPS = setOf("shareImage", "saveImage")
+
+    /**
      * 主地图 WebView 允许经来源受限 WebMessage 通道调用的桥操作白名单。
      */
     private val MAP_ALLOWED_BRIDGE_OPS = setOf(
         "shareText",
         "shareTo",
+        "shareImage",
+        "saveImage",
         "storeGet",
         "storeSet",
         "getHomeSpots",
@@ -53,6 +63,8 @@ object WebSecurityPolicy {
     private val LUMINA_ALLOWED_BRIDGE_OPS = setOf(
         "shareText",
         "shareTo",
+        "shareImage",
+        "saveImage",
         "storeGet",
         "storeSet",
         "getHomeSpots",
@@ -108,6 +120,46 @@ object WebSecurityPolicy {
     @JvmStatic
     fun isValidBridgePayloadSize(payload: String?): Boolean {
         return payload != null && payload.isNotEmpty() && payload.length <= MAX_BRIDGE_PAYLOAD_LENGTH
+    }
+
+    /**
+     * 按操作类型校验通信桥载荷体积：仅 shareImage / saveImage 放宽至 1.5MB，其余严格 <= 256KB。
+     */
+    @JvmStatic
+    fun isValidBridgePayloadSizeForOp(payload: String?, op: String?): Boolean {
+        if (payload.isNullOrEmpty()) return false
+        val limit = if (op != null && op.trim() in IMAGE_SHARE_OPS) {
+            MAX_SHARE_IMAGE_PAYLOAD_LENGTH
+        } else {
+            MAX_BRIDGE_PAYLOAD_LENGTH
+        }
+        return payload.length <= limit
+    }
+
+    /**
+     * 校验分享/保存卡片的 DataURL：仅接受 PNG 或 JPEG Base64 图像并限制最大体积。
+     * 返回 Pair(mimeType, base64Body)，非法则返回 null。
+     */
+    @JvmStatic
+    fun sanitizeShareImageDataUrl(raw: String?): Pair<String, String>? {
+        if (raw.isNullOrBlank() || raw.length > MAX_SHARE_IMAGE_PAYLOAD_LENGTH) return null
+        val trimmed = raw.trim()
+        val mime: String
+        val prefixLen: Int
+        when {
+            trimmed.startsWith("data:image/png;base64,") -> {
+                mime = "image/png"
+                prefixLen = "data:image/png;base64,".length
+            }
+            trimmed.startsWith("data:image/jpeg;base64,") -> {
+                mime = "image/jpeg"
+                prefixLen = "data:image/jpeg;base64,".length
+            }
+            else -> return null
+        }
+        val body = trimmed.substring(prefixLen).trim()
+        if (body.length < 32) return null
+        return mime to body
     }
 
     private val ALLOWED_SHELL_VIEWS = setOf(

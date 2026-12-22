@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -16,7 +17,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -48,7 +52,10 @@ import com.qingyuan.communitymap.security.WebSecurityPolicy.LocationGrantLevel;
 import android.location.LocationManager;
 import kotlin.Pair;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -57,6 +64,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -843,7 +851,7 @@ public class MainActivity extends Activity {
             return;
         }
         String data = message.getData();
-        if (!WebSecurityPolicy.isValidBridgePayloadSize(data)) {
+        if (data == null || data.isEmpty() || data.length() > WebSecurityPolicy.MAX_SHARE_IMAGE_PAYLOAD_LENGTH) {
             android.util.Log.i("QyMapBridge", "bridge message rejected: payload-size");
             return;
         }
@@ -865,6 +873,10 @@ public class MainActivity extends Activity {
         }
         if (op == null) {
             android.util.Log.i("QyMapBridge", "bridge message rejected: op");
+            return;
+        }
+        if (!WebSecurityPolicy.isValidBridgePayloadSizeForOp(data, op)) {
+            android.util.Log.i("QyMapBridge", "bridge message rejected: payload-size");
             return;
         }
         if (!WebSecurityPolicy.isAuthorizedWebMessage(lumina, isMainFrame, origin, currentUrl, op)) {
@@ -904,6 +916,12 @@ public class MainActivity extends Activity {
                 break;
             case "shareTo":
                 shareExternal(a, b, c);
+                break;
+            case "shareImage":
+                shareImageExternal(a, b, c);
+                break;
+            case "saveImage":
+                saveImageToGallery(a, b);
                 break;
             case "storeSet":
                 storeWrite(a, b, lumina);
@@ -1861,6 +1879,162 @@ public class MainActivity extends Activity {
                 Toast.makeText(MainActivity.this, "无法调用分享，请稍后重试", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    /**
+     * 分享本地 Canvas 渲染的高清卡片图片（PNG/JPEG DataURL → 私有缓存 FileProvider → ACTION_SEND image/*）。
+     * pkg 为已知目标（微信/QQ/TIM）时优先直达，未安装或失败自动回退系统分享面板。
+     */
+    private void shareImageExternal(final String pkg, final String title, final String dataUrl) {
+        final Pair<String, String> parsed = WebSecurityPolicy.sanitizeShareImageDataUrl(dataUrl);
+        if (parsed == null) {
+            Toast.makeText(MainActivity.this, "分享卡片数据无效", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String mime = parsed.getFirst();
+        final String base64 = parsed.getSecond();
+        final String ext = "image/jpeg".equals(mime) ? ".jpg" : ".png";
+        final String safeTitle = (title != null && !title.trim().isEmpty())
+                ? title.trim().substring(0, Math.min(title.trim().length(), WebSecurityPolicy.MAX_SHARE_TITLE_LENGTH))
+                : "清远社区共享地图";
+        final String safePkg = (pkg != null && DIRECT_SHARE_PACKAGES.contains(pkg)) ? pkg : null;
+
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                    if (bytes == null || bytes.length < 64 || bytes.length > 1200 * 1024) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                Toast.makeText(MainActivity.this, "卡片图片体积超出限制", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                        return;
+                    }
+                    File dir = new File(getCacheDir(), "shared_cards");
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        throw new IllegalStateException("无法创建缓存目录");
+                    }
+                    // 仅保留最近生成的 5 张临时卡片，防止占用缓存空间
+                    File[] oldFiles = dir.listFiles();
+                    if (oldFiles != null && oldFiles.length > 5) {
+                        Arrays.sort(oldFiles);
+                        for (int idx = 0; idx < oldFiles.length - 4; idx++) {
+                            //noinspection ResultOfMethodCallIgnored
+                            oldFiles[idx].delete();
+                        }
+                    }
+                    File outFile = new File(dir, "qymap_card_" + System.currentTimeMillis() + ext);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+                    final Uri uri = FileProvider.getUriForFile(
+                            MainActivity.this,
+                            getPackageName() + ".fileprovider",
+                            outFile);
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                Intent send = new Intent(Intent.ACTION_SEND);
+                                send.setType(mime);
+                                send.putExtra(Intent.EXTRA_SUBJECT, safeTitle);
+                                send.putExtra(Intent.EXTRA_STREAM, uri);
+                                send.setClipData(ClipData.newRawUri(safeTitle, uri));
+                                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                if (safePkg != null) {
+                                    try {
+                                        Intent targeted = new Intent(send);
+                                        targeted.setPackage(safePkg);
+                                        startActivity(targeted);
+                                        return;
+                                    } catch (Exception ignored) {
+                                        /* 未安装目标应用，回退系统分享 */
+                                    }
+                                }
+                                startActivity(Intent.createChooser(send, "分享卡片到"));
+                            } catch (Exception e) {
+                                Toast.makeText(MainActivity.this, "无法调起图片分享", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            Toast.makeText(MainActivity.this, "生成分享卡片失败，请稍后重试", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    /**
+     * 将分享卡片保存到系统相册（Pictures/QingyuanMap）。
+     * Android 10+ 走 MediaStore Scoped Storage，无需额外存储权限；Android 8/9 保存至应用图片目录。
+     */
+    private void saveImageToGallery(final String title, final String dataUrl) {
+        final Pair<String, String> parsed = WebSecurityPolicy.sanitizeShareImageDataUrl(dataUrl);
+        if (parsed == null) {
+            Toast.makeText(MainActivity.this, "卡片数据无效，保存失败", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String mime = parsed.getFirst();
+        final String base64 = parsed.getSecond();
+        final String ext = "image/jpeg".equals(mime) ? ".jpg" : ".png";
+        final String fileName = "QYMap_" + System.currentTimeMillis() + ext;
+        final String safeTitle = (title != null && !title.trim().isEmpty())
+                ? title.trim().substring(0, Math.min(title.trim().length(), WebSecurityPolicy.MAX_SHARE_TITLE_LENGTH))
+                : "清远社区共享地图";
+
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                    if (bytes == null || bytes.length < 64 || bytes.length > 1200 * 1024) {
+                        throw new IllegalArgumentException("size");
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+                        values.put(MediaStore.Images.Media.TITLE, safeTitle);
+                        values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/QingyuanMap");
+                        values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) throw new IllegalStateException("MediaStore insert failed");
+                        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                            if (os == null) throw new IllegalStateException("OutputStream null");
+                            os.write(bytes);
+                            os.flush();
+                        }
+                        values.clear();
+                        values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                        getContentResolver().update(uri, values, null, null);
+                    } else {
+                        File picDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                        if (picDir == null) picDir = new File(getCacheDir(), "shared_cards");
+                        if (!picDir.exists() && !picDir.mkdirs()) throw new IllegalStateException("mkdirs");
+                        File out = new File(picDir, fileName);
+                        try (FileOutputStream fos = new FileOutputStream(out)) {
+                            fos.write(bytes);
+                            fos.flush();
+                        }
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            Toast.makeText(MainActivity.this, "已保存卡片到系统相册", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            Toast.makeText(MainActivity.this, "保存图片失败，请稍后重试", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     /**

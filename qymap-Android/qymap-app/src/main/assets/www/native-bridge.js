@@ -21,6 +21,8 @@
   var OPS = [
     "shareText",
     "shareTo",
+    "shareImage",
+    "saveImage",
     "storeGet",
     "storeSet",
     "getHomeSpots",
