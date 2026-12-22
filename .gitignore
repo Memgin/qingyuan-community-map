@@ -54,3 +54,11 @@ qymap-Android/安装包/
 # Web 独立静态构建输出目录
 dist-web/
 
+
+# 参赛/交付相关文档与资料（仅本地保留，不入库）
+docs/Lumina同行-Android参赛执行方案.md
+docs/WorkBuddy-Android-v1.9整改与验收任务书.md
+docs/WorkBuddy-Android-第二轮整改与真机陪测.md
+docs/WorkBuddy-第二轮启动提示词.txt
+docs/清远社区共享地图-Android项目搭建与Web迁移方案.md
+qymap-Android/提示词与说明/
